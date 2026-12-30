@@ -1,6 +1,8 @@
 package com.example.ratewise.ui
 
 import android.content.res.Configuration
+import android.os.SystemClock
+import android.view.MotionEvent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,13 +20,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -36,9 +41,13 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.test.espresso.Espresso.pressBack
+import androidx.test.platform.app.InstrumentationRegistry
 import com.example.ratewise.R
 import com.example.ratewise.ui.components.Choice
 import com.example.ratewise.ui.components.ChoiceRow
@@ -49,6 +58,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
+@OptIn(ExperimentalTestApi::class)
 class SelectorTest {
     @get:Rule
     val compose = createComposeRule()
@@ -250,5 +260,45 @@ class SelectorTest {
         compose.setContent { CurrencyPair(from = null, choices = choices) }
         compose.onNodeWithTag("To").performClick()
         option("Choice 79").assertIsNotDisplayed().performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun dismissingEmptyToRestoresFocusWithoutSelecting() {
+        checkDismissals(null, "Select currency")
+    }
+
+    private fun checkDismissals(to: String?, expected: String) {
+        val selections = mutableListOf<String>()
+        compose.setContent { CurrencyPair(to = to, onSelect = selections::add) }
+        val trigger = compose.onNodeWithTag("To")
+        fun dismiss(action: () -> Unit) {
+            trigger.performClick()
+            compose.onNode(isPopup()).assertExists()
+            action()
+            compose.onNode(isPopup()).assertDoesNotExist()
+            compose.onNodeWithContentDescription("From, US Dollar (USD)").assertExists()
+            compose.onNodeWithContentDescription("To, $expected").assertIsFocused()
+            assertEquals("Dismissal must emit no selection", emptyList<String>(), selections)
+        }
+        dismiss { pressBack() }
+        dismiss { option("Euro (EUR)").performKeyInput { pressKey(Key.Escape) } }
+        dismiss { tapOutsideMenu() }
+    }
+
+    private fun tapOutsideMenu() {
+        val device = InstrumentationRegistry.getInstrumentation()
+        val screen = device.targetContext.resources.displayMetrics
+        val time = SystemClock.uptimeMillis()
+        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+            val event = MotionEvent.obtain(time, SystemClock.uptimeMillis(), action,
+                screen.widthPixels / 2f, screen.heightPixels * 0.8f, 0)
+            device.sendPointerSync(event)
+            event.recycle()
+        }
+    }
+
+    @Test
+    fun dismissingPopulatedToRestoresFocusWithoutSelecting() {
+        checkDismissals("EUR", "Euro (EUR)")
     }
 }
