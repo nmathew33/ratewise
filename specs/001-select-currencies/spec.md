@@ -55,6 +55,15 @@ with ARS. Check the pair after each change.
 3. **Given** a selected pair, **When** the user opens either control and dismisses
    the choices without selecting a currency, **Then** the original pair remains visible.
 
+### Acceptance scenarios for activity recreation (both stories)
+
+1. **Given** only To is EUR, **When** Android recreates the activity,
+   **Then** From stays empty and To still shows Euro (EUR).
+2. **Given** From is USD and To is ARS, **When** Android recreates the activity,
+   **Then** both selections retain their names, codes and roles.
+3. **Given** From is USD and the empty To menu is open, **When** Android
+   recreates the activity, **Then** the menu closes, From stays USD and To stays empty.
+
 ### Edge Cases
 
 - If one currency is already selected, its entry in the other control is marked
@@ -80,6 +89,9 @@ with ARS. Check the pair after each change.
   unavailable and prevent its selection. A replaced currency MUST become available
   in the opposite control again.
 - **FR-006**: Users MUST be able to dismiss the choices without changing either value.
+- **FR-007**: Ratewise MUST preserve valid selections in their original roles when
+  Android recreates the activity within the current session. Any open menu MUST
+  close on recreation. A fresh launch MUST start empty as specified in FR-001.
 
 ### Key Entities
 

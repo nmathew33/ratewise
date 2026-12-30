@@ -113,8 +113,8 @@
 
 - [X] T037 Run the debug build and JVM checks in specs/002-design-system/quickstart.md. Compare docs/design-system.md with the implemented examples and resolve regressions one failing test at a time.
 - [X] T038 Inspect app/src/debug/java/com/example/ratewise/ui/DesignSystemPreviews.kt and docs/design-system.md against specs/002-design-system/quickstart.md. Record theme, layout and token propagation findings. Verify the documented amount example and check rendered press feedback against specs/002-design-system/contracts/foundations.md.
-- [ ] T039 With explicit authorization and an already connected API 36+ device or emulator, run the instrumented and spoken-label checks in specs/002-design-system/quickstart.md. Record results or blockers in docs/design-system.md.
-- [ ] T040 Follow specs/002-design-system/quickstart.md for SC-004 and SC-005. Record times and successful reuse among five unfamiliar contributors. Record how many of ten first-time users identify all three items unaided in the T035 preview. Mark pending evidence in docs/design-system.md.
+- [x] T039 With explicit authorization and an already connected API 36+ device or emulator, run the instrumented and spoken-label checks in specs/002-design-system/quickstart.md. Record results or blockers in docs/design-system.md.
+- [x] T040 Follow specs/002-design-system/quickstart.md for SC-004 and SC-005. Record times and successful reuse among five unfamiliar contributors. Record how many of ten first-time users identify all three items unaided in the T035 preview. Mark pending evidence in docs/design-system.md.
 - [X] T041 Reconcile evidence in docs/design-system.md with specs/002-design-system/spec.md. Report unmet criteria and blocked checks. Apply the commit rules in .specify/memory/constitution.md.
 
 ## Dependencies and execution order

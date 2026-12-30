@@ -37,19 +37,28 @@ Amount entry, exchange rates, conversion results and saved preferences are defer
 ## Constitution Check
 
 **Before research — pass.** The scope fits the existing app and test dependencies.
-No preparatory restructuring is needed. Apply these gates during implementation.
+No preparatory restructuring is needed. Follow the
+[Ratewise constitution v2.0.0](../../.specify/memory/constitution.md).
 
 - **I–II. Red, green, refactor and clear tests.** Start each behavior with the
-  smallest failing test. Verify the failure describes the expected behavior and
-  actual result. Implement the minimum change, then run the tests before refactoring.
-- **III–IV. Structure first.** If preparation becomes necessary, run tests before
-  and after each named refactoring and commit that work separately before the
-  behavior change. Apply the same checks to each post-green refactoring.
+  smallest failing test. Run all JVM tests at Red and Green. For UI behavior
+  changes, also run the affected instrumented tests at both stages. Confirm
+  the failure shows the expected and actual behavior, then make the smallest
+  change that passes all required tests.
+- **III–IV. Structure first.** Run all JVM tests and affected instrumented tests
+  before and after each named refactoring, including after Green. Commit any
+  preparatory refactoring separately before changing behavior.
 - **V. Simple design.** Keep one pair, one open-menu indicator and one selector.
   Derive availability from the current pair and pass inputs and callbacks explicitly.
 - **Commit discipline.** Keep each commit to one logical change. Identify it as
-  behavioral or structural in the subject. Require both suites to pass before
-  committing. If device testing is blocked, report the blocker and defer the commit.
+  behavioral or structural in the subject. All JVM tests and affected
+  instrumented tests must pass before every code commit.
+- **Full coverage.** For shared UI infrastructure changes, such as edits to the shared selector,
+  run the entire instrumented suite at each stage above. Both full suites must
+  pass before feature completion, merge or release.
+- **Exceptions and blockers.** Documentation-only changes are exempt from
+  automated testing. Follow [AGENTS.md](../../AGENTS.md) for device authorization.
+  Report any blocked required check and defer the affected commit or milestone.
 
 ## Project Structure
 

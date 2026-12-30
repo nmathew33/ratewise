@@ -31,9 +31,12 @@ use the normal Gradle command with access to the required artifacts.
 ./gradlew :app:connectedDebugAndroidTest
 ```
 
-Expect the Compose tests to pass. If the suite cannot run, report the blocker and
-defer the commit. For a manual check, launch the debug app from Android Studio
-on the authorized device and follow these steps.
+All JVM and instrumented tests must pass before feature completion, merge or
+release. If a required check is blocked, report why and defer the affected
+milestone. For individual commits, follow the [plan](./plan.md#constitution-check).
+
+For a manual check, launch the debug app from Android Studio on the authorized
+device and follow these steps.
 
 | Step | Expected result |
 | --- | --- |

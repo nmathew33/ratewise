@@ -31,6 +31,6 @@
 
 ## Notes
 
-All 16 checks passed. The eight acceptance scenarios cover selection in either
-order, changes to each currency, duplicate prevention, and dismissal. The four
+All 16 checks passed. The eleven acceptance scenarios cover selection in either
+order, changes to each currency, duplicate prevention, dismissal and recreation. The four
 success criteria define targets for testing once the screen is available.
