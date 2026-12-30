@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ratewise · Token review</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f7f8;color:#202633;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1100px;padding:0 32px 60px;margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:24px 0;border-bottom:1px solid #cbd5d9}
+.brand{font-size:24px;letter-spacing:-1px;font-weight:750}
+nav{display:flex;gap:20px;flex-wrap:wrap}
+a{color:#006366;text-underline-offset:4px;font-weight:550}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(32px,5vw,50px);letter-spacing:-.045em;line-height:1.1;margin:36px 0 12px}
+h2{font-size:28px;letter-spacing:-.025em}
+h3{font-size:17px}
+p{color:#4d5a67;max-width:80ch}
+section{margin-top:42px;scroll-margin:20px}
+.subhead{margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.light{--canvas:#F4F7F8;--surface:#FFFFFF;--selected-fill:#D9F4F3;--ink:#202633;--muted:#4D5A67;--accent:#006D70;--outline:#677884;--disabled:#596774;}
+.dark{--canvas:#1B202B;--surface:#242834;--selected-fill:#193E43;--ink:#F5F7FA;--muted:#C0CAD4;--accent:#59D2D5;--outline:#90A0B2;--disabled:#A5B1C0;}
+:root{--scale:1;--inline-gap:8px;--label-gap:4px;--control-inset:16px;--group-gap:12px;--page-inset:20px;--minimum-target:48px;--control-radius:12px;--row-radius:8px;--boundary:1px;--focus-ring:2px;--surface-elevation:0px;--menu-elevation:4px;--indicator-size:20px;}
+.title {font-size:calc(24px * var(--scale));line-height:calc(32px * var(--scale));font-weight:600}
+.label {font-size:calc(14px * var(--scale));line-height:calc(20px * var(--scale));font-weight:500}
+.value {font-size:calc(18px * var(--scale));line-height:calc(26px * var(--scale));font-weight:600}
+.code {font-size:calc(14px * var(--scale));line-height:calc(20px * var(--scale));font-weight:500}
+.supporting {font-size:calc(14px * var(--scale));line-height:calc(20px * var(--scale));font-weight:400}
+#double:checked~.samples{--scale:2}
+#rtl:checked~.samples{direction:rtl}
+input{accent-color:#006d70;width:16px;height:16px;vertical-align:-2px;margin:0 6px 0 0}
+label{display:inline-block;font-size:15px;font-weight:550;margin:0 16px 12px 0;cursor:pointer}
+@media(max-width:430px){label{width:calc(100% - 48px)}}
+.samples{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.panel{color:var(--ink);background:var(--canvas);border-radius:16px;padding:var(--page-inset);border:1px solid #cbd5d9;overflow-wrap:anywhere}
+.panel h3{margin-bottom:16px}
+.control,.row{display:flex;align-items:center;justify-content:space-between;gap:var(--inline-gap);min-height:var(--minimum-target);padding:var(--control-inset)}
+.control,.menu{background:var(--surface);border-radius:var(--control-radius)}
+.control{border:var(--boundary) solid var(--outline)}
+.control+.control{margin-top:var(--group-gap)}
+.label,.code{color:var(--muted)}
+.label{margin-bottom:var(--label-gap)}
+.code{white-space:nowrap;display:inline-block;unicode-bidi:isolate}
+.value+.code{margin-inline-start:var(--inline-gap)}
+#rtl:checked~.samples .value+.code{margin-inline-start:0;margin-inline-end:var(--inline-gap)}
+.menu{margin-top:8px;box-shadow:0 var(--menu-elevation) 10px #0002;padding:4px}
+.row{border-radius:var(--row-radius)}
+.selected{background:var(--selected-fill);outline:var(--focus-ring) solid var(--accent);outline-offset:-2px}
+.disabled,.disabled .code{color:var(--disabled)}
+.chevron,.check{color:var(--accent);width:var(--indicator-size);height:var(--indicator-size);flex:none;display:grid;place-items:center}
+.chevron:before{content:'';width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+.active .chevron:before{transform:translateY(2px) rotate(225deg)}
+.check:before{content:'';width:6px;height:12px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+.grid{border:1px solid #cbd5d9;border-radius:14px;background:white;overflow:hidden;margin-top:16px}
+.line{display:grid;gap:18px;align-items:center;padding:14px 20px;border-top:1px solid #dce3e6}
+.line:first-child{border:0}
+.head{font-size:14px;font-weight:650;background:#e8eff1;color:#36434d}
+.colors .line{grid-template-columns:1.1fr 1fr 1fr .7fr 1.9fr}
+.swatch{display:flex;align-items:center;gap:9px;white-space:nowrap;font:14px ui-monospace,monospace}
+.swatch i{height:34px;width:42px;border-radius:7px;border:1px solid #0002;flex:none}
+.ratio{font-variant-numeric:tabular-nums}
+.type .line{grid-template-columns:1fr 1.6fr 1.2fr 2fr}
+.metrics{font-size:14px;color:#4d5a67}
+.note{margin-top:12px;font-size:15px}
+.layout .line{grid-template-columns:1.3fr .65fr 1.3fr 2.3fr}
+.demo{display:flex;align-items:center;justify-content:center;min-height:36px}
+.demo i{display:block;background:#d9f4f3;border:1px solid #006d70}
+.demo .gap{height:24px;background:#006d70;border:none}
+.demo.vertical{flex-direction:column}
+.demo.vertical .fill{width:64px;height:10px}
+.demo .check{border:1px dashed #006d70}
+.demo .box{width:68px;height:36px;background:#fff}
+.demo .fill{height:20px;width:36px;border:0;background:#006d70}
+.demo .target{width:48px;height:48px;border:1px dashed #006d70;display:grid;place-items:center}
+footer{margin-top:32px;font-size:14px}
+@media(max-width:800px){main{padding:0 16px 40px}.samples{grid-template-columns:1fr}.line{gap:10px;padding:14px}.grid .line{grid-template-columns:1fr 1fr}.grid .head{display:none}.line strong,.line .use{grid-column:1/-1}.swatch{flex-wrap:wrap}.swatch:before{content:attr(data-theme);font:13px system-ui;flex-basis:100%}.ratio:before{content:'Minimum '}.type .line{grid-template-columns:1fr}.layout .line{grid-template-columns:1fr 1fr}.layout .line strong{grid-column:auto}.layout .demo{grid-row:2}.layout .use{grid-column:2}.layout .line .amount{text-align:right}}
+@media print{*{print-color-adjust:exact}main{padding:0}nav,label,input{display:none}section{break-before:page}.line{break-inside:avoid}.grid{overflow:visible}.samples{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<main>
+<header><span class="brand">Ratewise</span><nav aria-label="Review sections"><a href="#color">Color</a><a href="#type">Typography</a><a href="#layout">Layout</a></nav></header>
+<h1>Design token review</h1>
+<p>Compare the proposed values in a currency selector. The To menu shows a focused selection and an unavailable option.</p>
+<section aria-label="Theme comparison" style="margin-top:22px">
+<input id="double" type="checkbox"><label for="double">Double text size</label>
+<input id="rtl" type="checkbox"><label for="rtl">Right-to-left layout</label>
+<div class="samples"><article class="panel light">
+<h3>Light</h3>
+<div class="control"><div><div class="label">From</div><span class="value">US Dollar</span><bdi class="code" dir="ltr">(USD)</bdi></div><span class="chevron"></span></div>
+<div class="control active"><div><div class="label">To</div><span class="value">Euro</span><bdi class="code" dir="ltr">(EUR)</bdi></div><span class="chevron"></span></div>
+<div class="menu">
+<div class="row disabled"><div><span class="value">US Dollar</span><bdi class="code" dir="ltr">(USD)</bdi><div class="supporting">Unavailable</div></div></div>
+<div class="row selected"><div><span class="value">Euro</span><bdi class="code" dir="ltr">(EUR)</bdi></div><span class="check"></span></div>
+<div class="row"><div><span class="value">Argentine Peso</span><bdi class="code" dir="ltr">(ARS)</bdi></div></div>
+</div></article><article class="panel dark">
+<h3>Dark</h3>
+<div class="control"><div><div class="label">From</div><span class="value">US Dollar</span><bdi class="code" dir="ltr">(USD)</bdi></div><span class="chevron"></span></div>
+<div class="control active"><div><div class="label">To</div><span class="value">Euro</span><bdi class="code" dir="ltr">(EUR)</bdi></div><span class="chevron"></span></div>
+<div class="menu">
+<div class="row disabled"><div><span class="value">US Dollar</span><bdi class="code" dir="ltr">(USD)</bdi><div class="supporting">Unavailable</div></div></div>
+<div class="row selected"><div><span class="value">Euro</span><bdi class="code" dir="ltr">(EUR)</bdi></div><span class="check"></span></div>
+<div class="row"><div><span class="value">Argentine Peso</span><bdi class="code" dir="ltr">(ARS)</bdi></div></div>
+</div></article></div>
+<p class="note">Browser illustration using one CSS pixel per dp or sp at default scale. Verify actual sizing and rendering on Android.</p>
+</section>
+<section id="color">
+<h2>Color</h2>
+<p>Each foreground can appear on Canvas, Surface or Selected fill. The minimum is the lowest contrast across these backgrounds in either theme, before interaction feedback.</p>
+<div class="grid colors" role="table" aria-label="colors tokens">
+<div class="line head" role="row"><span role="columnheader">Role</span><span role="columnheader">Light</span><span role="columnheader">Dark</span><span role="columnheader">Min. contrast</span><span role="columnheader">Purpose and example</span></div>
+<div class="line" role="row"><div role="cell"><strong>Canvas</strong></div><div role="cell"><span class="swatch" data-theme="Light"><i style="background:#F4F7F8"></i>#F4F7F8</span></div><div role="cell"><span class="swatch" data-theme="Dark"><i style="background:#1B202B"></i>#1B202B</span></div><div role="cell"><span class="ratio">—</span></div><div role="cell"><span class="use">Page background behind the pair</span></div></div>
+<div class="line" role="row"><div role="cell"><strong>Surface</strong></div><div role="cell"><span class="swatch" data-theme="Light"><i style="background:#FFFFFF"></i>#FFFFFF</span></div><div role="cell"><span class="swatch" data-theme="Dark"><i style="background:#242834"></i>#242834</span></div><div role="cell"><span class="ratio">—</span></div><div role="cell"><span class="use">Selector and menu background</span></div></div>
+<div class="line" role="row"><div role="cell"><strong>Selected fill</strong></div><div role="cell"><span class="swatch" data-theme="Light"><i style="background:#D9F4F3"></i>#D9F4F3</span></div><div role="cell"><span class="swatch" data-theme="Dark"><i style="background:#193E43"></i>#193E43</span></div><div role="cell"><span class="ratio">—</span></div><div role="cell"><span class="use">Background of the checked row</span></div></div>
+<div class="line" role="row"><div role="cell"><strong>Ink</strong></div><div role="cell"><span class="swatch" data-theme="Light"><i style="background:#202633"></i>#202633</span></div><div role="cell"><span class="swatch" data-theme="Dark"><i style="background:#F5F7FA"></i>#F5F7FA</span></div><div role="cell"><span class="ratio">10.80:1</span></div><div role="cell"><span class="use">Primary text such as US Dollar</span></div></div>
+<div class="line" role="row"><div role="cell"><strong>Muted</strong></div><div role="cell"><span class="swatch" data-theme="Light"><i style="background:#4D5A67"></i>#4D5A67</span></div><div role="cell"><span class="swatch" data-theme="Dark"><i style="background:#C0CAD4"></i>#C0CAD4</span></div><div role="cell"><span class="ratio">6.11:1</span></div><div role="cell"><span class="use">Role labels, codes and empty prompts</span></div></div>
+<div class="line" role="row"><div role="cell"><strong>Accent</strong></div><div role="cell"><span class="swatch" data-theme="Light"><i style="background:#006D70"></i>#006D70</span></div><div role="cell"><span class="swatch" data-theme="Dark"><i style="background:#59D2D5"></i>#59D2D5</span></div><div role="cell"><span class="ratio">5.31:1</span></div><div role="cell"><span class="use">Focus ring, expansion indicator and checkmark</span></div></div>
+<div class="line" role="row"><div role="cell"><strong>Outline</strong></div><div role="cell"><span class="swatch" data-theme="Light"><i style="background:#677884"></i>#677884</span></div><div role="cell"><span class="swatch" data-theme="Dark"><i style="background:#90A0B2"></i>#90A0B2</span></div><div role="cell"><span class="ratio">3.96:1</span></div><div role="cell"><span class="use">Control boundary only</span></div></div>
+<div class="line" role="row"><div role="cell"><strong>Disabled</strong></div><div role="cell"><span class="swatch" data-theme="Light"><i style="background:#596774"></i>#596774</span></div><div role="cell"><span class="swatch" data-theme="Dark"><i style="background:#A5B1C0"></i>#A5B1C0</span></div><div role="cell"><span class="ratio">5.03:1</span></div><div role="cell"><span class="use">Unavailable option name, code and status</span></div></div></div>
+<p class="note">Text requires at least 4.5:1. Essential boundaries and indicators require at least 3:1. Check these limits during press feedback too.</p>
+</section>
+<section id="type">
+<h2>Typography</h2>
+<p>Use the system sans-serif font. Align to the start, let names wrap and keep each code together. The last column proposes usage rules for review under CHK001.</p>
+<div class="grid type" role="table" aria-label="type tokens">
+<div class="line head" role="row"><span role="columnheader">Role</span><span role="columnheader">Sample</span><span role="columnheader">Size / line height · weight</span><span role="columnheader">Suggested use</span></div>
+<div class="line" role="row"><div role="cell"><strong>Title</strong></div><div role="cell"><span class="title">Reference section heading</span></div><div role="cell"><span class="metrics">24 / 32 sp · 600</span></div><div role="cell"><span class="use">Headings in the reference guide</span></div></div>
+<div class="line" role="row"><div role="cell"><strong>Label</strong></div><div role="cell"><span class="label">From</span></div><div role="cell"><span class="metrics">14 / 20 sp · 500</span></div><div role="cell"><span class="use">Persistent role above a selector value</span></div></div>
+<div class="line" role="row"><div role="cell"><strong>Value</strong></div><div role="cell"><span class="value">Argentine Peso</span></div><div role="cell"><span class="metrics">18 / 26 sp · 600</span></div><div role="cell"><span class="use">Selected currency name or option name</span></div></div>
+<div class="line" role="row"><div role="cell"><strong>Code</strong></div><div role="cell"><span class="code">(ARS)</span></div><div role="cell"><span class="metrics">14 / 20 sp · 500</span></div><div role="cell"><span class="use">Short code beside the currency name</span></div></div>
+<div class="line" role="row"><div role="cell"><strong>Supporting</strong></div><div role="cell"><span class="supporting">Select currency or Unavailable</span></div><div role="cell"><span class="metrics">14 / 20 sp · 400</span></div><div role="cell"><span class="use">Empty prompt or availability message</span></div></div></div>
+</section>
+<section id="layout">
+<h2>Layout and interaction</h2>
+<p>Use logical start and end alignment. Keep indicators at the trailing edge and allow controls to grow with the text.</p>
+<div class="grid layout" role="table" aria-label="layout tokens">
+<div class="line head" role="row"><span role="columnheader">Token</span><span role="columnheader">Value</span><span role="columnheader">Illustration</span><span role="columnheader">Purpose and example</span></div>
+<div class="line" role="row"><div role="cell"><strong>Inline gap</strong></div><div role="cell"><span class="amount">8 dp</span></div><div role="cell"><span class="demo" aria-hidden="true"><i class="fill"></i><i class="gap" style="width:8px"></i><i class="fill"></i></span></div><div role="cell"><span class="use">Separate name and code or text and indicator</span></div></div>
+<div class="line" role="row"><div role="cell"><strong>Label gap</strong></div><div role="cell"><span class="amount">4 dp</span></div><div role="cell"><span class="demo vertical" aria-hidden="true"><i class="fill"></i><i class="gap" style="width:64px;height:4px"></i><i class="fill"></i></span></div><div role="cell"><span class="use">Separate role and value</span></div></div>
+<div class="line" role="row"><div role="cell"><strong>Control inset</strong></div><div role="cell"><span class="amount">16 dp</span></div><div role="cell"><span class="demo" aria-hidden="true"><i style="padding:6px 16px"><i class="fill"></i></i></span></div><div role="cell"><span class="use">Pad the selector and choice rows</span></div></div>
+<div class="line" role="row"><div role="cell"><strong>Group gap</strong></div><div role="cell"><span class="amount">12 dp</span></div><div role="cell"><span class="demo vertical" aria-hidden="true"><i class="fill"></i><i class="gap" style="width:64px;height:12px"></i><i class="fill"></i></span></div><div role="cell"><span class="use">Separate From and To</span></div></div>
+<div class="line" role="row"><div role="cell"><strong>Page inset</strong></div><div role="cell"><span class="amount">20 dp</span></div><div role="cell"><span class="demo" aria-hidden="true"><i style="padding:6px 20px"><i class="fill"></i></i></span></div><div role="cell"><span class="use">Align controls inside system insets</span></div></div>
+<div class="line" role="row"><div role="cell"><strong>Minimum target</strong></div><div role="cell"><span class="amount">48 dp</span></div><div role="cell"><span class="demo" aria-hidden="true"><i class="target"><b class="check"></b></i></span></div><div role="cell"><span class="use">Minimum width and height for every action</span></div></div>
+<div class="line" role="row"><div role="cell"><strong>Control radius</strong></div><div role="cell"><span class="amount">12 dp</span></div><div role="cell"><span class="demo" aria-hidden="true"><i class="box" style="border-radius:12px"></i></span></div><div role="cell"><span class="use">Selector and menu corners</span></div></div>
+<div class="line" role="row"><div role="cell"><strong>Row radius</strong></div><div role="cell"><span class="amount">8 dp</span></div><div role="cell"><span class="demo" aria-hidden="true"><i class="box" style="border-radius:8px"></i></span></div><div role="cell"><span class="use">Selected row and row focus outline</span></div></div>
+<div class="line" role="row"><div role="cell"><strong>Boundary</strong></div><div role="cell"><span class="amount">1 dp</span></div><div role="cell"><span class="demo" aria-hidden="true"><i class="box" style="border-width:1px;border-color:#677884;border-radius:12px"></i></span></div><div role="cell"><span class="use">Resting selector outline</span></div></div>
+<div class="line" role="row"><div role="cell"><strong>Focus ring</strong></div><div role="cell"><span class="amount">2 dp</span></div><div role="cell"><span class="demo" aria-hidden="true"><i class="box" style="border-width:2px;border-color:#006d70;border-radius:12px"></i></span></div><div role="cell"><span class="use">Accent outline independent of selection</span></div></div>
+<div class="line" role="row"><div role="cell"><strong>Surface elevation</strong></div><div role="cell"><span class="amount">0 dp</span></div><div role="cell"><span class="demo" aria-hidden="true"><i class="box" style="border-color:#cbd5d9;border-radius:8px;box-shadow:0 0px 0 #0003"></i></span></div><div role="cell"><span class="use">Resting selector</span></div></div>
+<div class="line" role="row"><div role="cell"><strong>Menu elevation</strong></div><div role="cell"><span class="amount">4 dp</span></div><div role="cell"><span class="demo" aria-hidden="true"><i class="box" style="border-color:#cbd5d9;border-radius:8px;box-shadow:0 4px 10px #0003"></i></span></div><div role="cell"><span class="use">Popup shadow above the controls</span></div></div>
+<div class="line" role="row"><div role="cell"><strong>Indicator size</strong></div><div role="cell"><span class="amount">20 dp</span></div><div role="cell"><span class="demo" aria-hidden="true"><i class="check"></i></span></div><div role="cell"><span class="use">Chevron and checkmark, within the parent target</span></div></div></div>
+</section>
+<footer>Source <a href="contracts/foundations.md">Foundation contract</a> · <a href="checklists/design-system.md">Review checklist</a></footer>
+</main>
+</body>
+</html>
