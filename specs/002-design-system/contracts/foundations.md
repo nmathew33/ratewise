@@ -25,8 +25,9 @@ Contrast calculations follow the [W3C contrast definition](https://www.w3.org/TR
 ## Typography
 
 Use the system sans-serif family and respect the user's text scale. Align
-text to the logical start. Use a separate line for the role when needed.
-Preserve the currency code as a unit and let the name wrap.
+selector text to the logical start. Place the role above the value. Let the
+name wrap and keep the parenthesized code together in its original letter
+order. Move the whole code to the next line when space runs out.
 
 | Role | Size / line height | Weight | Example |
 | --- | --- | --- | --- |
@@ -63,8 +64,14 @@ The two 20 dp page insets leave 280 dp for each selector, including its
 own control insets. At double text size, let long names wrap and keep
 each currency code together in both reading directions.
 
-For the future amount-entry pattern, place the currency name above the row
-containing the entered number and symbol. Keep the number on the physical
-left and the symbol on the physical right in both reading directions.
+## Future amount entry
+
+For future amount entry, let users enter the number on the currency selection
+screen. In both reading directions, align the currency name above the number
+on the physical left. Place the symbol on the physical right of the number
+row. Let a long name wrap independently above the row. As the name gains
+lines, move the number and symbol down together and keep the symbol at the
+same horizontal position.
+
 For example, show “Euro” above a row with “125” on the left and “€” on
-the right. This fixed placement applies only to the amount row.
+the right.

@@ -19,6 +19,8 @@
 - Q: What minimum page width should Ratewise support at double text size? → A: 320 dp after system insets, including 20 dp of page padding on each side. Each selector has 280 dp.
 - Q: Who should review shared design changes and approve styling exceptions in Ratewise? → A: A Ratewise project maintainer handles both.
 - Q: When should a feature’s styling choice require an exception? → A: Any departure from documented styling requires approval.
+- Q: How should an option row identify the choice a user selects? → A: Give the row the complete choice and have it report the stable identifier once when activated.
+- Q: How should users enter an amount when the currency name is long? → A: Enter the number on the currency selection screen. The name wraps independently above the number on the left. The symbol stays on the right of the number row.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -74,6 +76,13 @@ and To empty. Open To and verify that USD is unavailable and Euro (EUR) is selec
    starts on ARS. Down moves focus to EUR. Enter selects EUR and returns focus
    to To. Reopening To focuses EUR. Escape closes the menu and returns focus
    to To with both values intact.
+5. **Given** From is USD and To is EUR, **When** the user opens To and
+   selects EUR again, **Then** the menu closes, From stays USD, To stays EUR
+   and focus returns to To.
+6. **Given** From is USD and To is empty, **When** the user opens To and
+   dismisses the menu with Back, Escape or an outside tap, **Then** the menu
+   closes, From stays USD, To still shows “Select currency” and focus returns
+   to To.
 
 ---
 
@@ -105,8 +114,11 @@ component examples and record the affected states and checks.
 
 ### Edge Cases
 
-- A long translated currency name can wrap. Its code stays intact and the role
-  label remains visible at twice the default text size.
+- In a selector, a long translated currency name can wrap. Its code stays
+  intact and the role label remains visible at twice the default text size.
+- In the future amount-entry pattern, each extra line of the currency name
+  moves the number and symbol down together. At the same width and text
+  size, the symbol keeps its horizontal position.
 - A selected option can also have focus. Both states remain identifiable when
   color cues are removed.
 - An unavailable option remains readable and announces its unavailable state
@@ -136,6 +148,12 @@ component examples and record the affected states and checks.
 - **FR-003**: The system MUST provide reusable labeled selectors, choice lists
   and option rows. Each MUST use the shared rules and accept its content and
   state from the feature using it. The same selector MUST support From and To.
+  The feature MUST supply the ordered choices, current selection and open
+  selector. Each row MUST receive the complete choice, including its stable
+  identifier, display name, optional display code and availability. Activating
+  an available row MUST report its identifier exactly once, even if the name
+  changes or the display code is absent. The list MUST forward that identifier
+  to the selector. The feature updates the selection and closes the menu.
   If a selected currency becomes unavailable or disappears from its list, the
   feature MUST clear only that selection. The affected selector MUST show its
   empty prompt and let the user choose another available currency.
@@ -145,9 +163,18 @@ component examples and record the affected states and checks.
 - **FR-004**: The reference MUST show the applicable empty, populated, expanded,
   focused, pressed, selected and unavailable states for each component.
   State changes MUST have a cue beyond color. Unavailable choices MUST reject activation.
+  Dismissing a menu with Back, Escape or an outside tap MUST emit no selection.
+  Selecting the current choice again MUST report its identifier once. In both
+  cases, the menu MUST close, both values MUST stay as they were, including
+  any empty value, and focus MUST return to the selector that opened the menu.
 - **FR-005**: The system MUST define how to display role labels, currency names,
   three-letter codes and empty prompts. The labels and codes MUST remain clear
   in both reading directions and at twice the default text size.
+  For the later amount-entry phase, the system MUST specify that users enter
+  the number directly on the currency selection screen. In both reading
+  directions, the currency name MUST appear above the number on the physical
+  left. The symbol MUST appear on the physical right of the same row as the
+  number. A long name MUST wrap independently above that row.
 - **FR-006**: Interactive targets MUST measure at least 48 by 48 density-independent
   pixels. Text MUST have at least 4.5:1 contrast against its background and
   essential control boundaries and focus indicators MUST have at least 3:1.
@@ -157,9 +184,8 @@ component examples and record the affected states and checks.
   selected currency, or the first available currency if the selector is empty.
   If none are available, focus MUST move to the status message. Up and Down
   MUST move between available rows in list order, skipping disabled rows.
-  Enter MUST select the focused available row. Escape or Back MUST dismiss
-  the menu without changing the pair. Selection, reselection and dismissal
-  MUST return focus to the selector that opened the menu.
+  Enter MUST select the focused available row. After a new selection,
+  focus MUST return to the selector that opened the menu.
 - **FR-007**: The system MUST include a browsable reference with examples of all
   supported component states in both themes, usage guidance and a worked example
   using the [currency selection contract](../001-select-currencies/contracts/currency-selection.md).
@@ -215,10 +241,6 @@ component examples and record the affected states and checks.
   the rules for which currencies are available and how the pair changes.
 - The first release covers the foundations and components needed for selection.
   Future features extend the system through the same review process.
-- In the later amount-entry phase, the currency name MUST appear above the
-  amount row. The user's number MUST occupy the left side of that row and
-  the currency symbol the right side, in both reading directions. This row
-  keeps its physical left and right positions in right-to-left layouts.
 - The reference is a team resource. The supplied logos and interface image
   are visual references. The team will choose exact values during design and
   verify them against the accessibility requirements.

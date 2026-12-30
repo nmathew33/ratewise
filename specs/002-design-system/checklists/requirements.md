@@ -31,6 +31,6 @@
 
 ## Notes
 
-All 16 specification checks passed. The eight scenarios cover shared rules,
+All 16 specification checks passed. The twelve scenarios cover shared rules,
 selector reuse, accessibility and change review. The five measurable outcomes
 define how to evaluate the design system once it is available.

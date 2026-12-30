@@ -26,15 +26,23 @@ guide links every shared style to its definition.
    At the [minimum page width](./spec.md#measurable-outcomes), set the usable
    width after system insets to 320 dp. Verify that each selector measures
    280 dp with 20 dp of page padding on each side. Check the triggers and
-   menu rows for clipping and overlap. Long names may wrap, but each code
-   must stay together.
-3. Compare the two-selector example with the currency contract. Confirm
+   menu rows for clipping and overlap. Use a long translated name in a
+   populated trigger and its menu row. At 200% text size, confirm that the
+   full name wraps, the role remains visible and the code stays together
+   in its original letter order. If the code moves to a new line, check
+   that both parentheses move with it.
+3. Compare the two-selector example with the [currency contract](../001-select-currencies/contracts/currency-selection.md). Confirm
    the role stays visible, the code stays intact and the unavailable choice
    remains readable. Inspect a focused, selected row for both cues.
 4. Inspect the spacing override example. It changes the shared control
    inset from 16 to 20 dp in the enclosing theme. Expect both selector
    instances and their rows to gain 4 dp on each side without edits to
    the components.
+5. Check that the guide describes [future amount entry](./contracts/foundations.md#future-amount-entry)
+   on the currency selection screen. Compare a short and a wrapped name
+   at the same width and text size. The guide should show the number and
+   symbol moving down together, with the symbol fixed horizontally on the
+   right in both reading directions.
 
 ## Exercise interactions
 
@@ -52,17 +60,26 @@ Activating USD must leave the menu open and emit no selection. Choose EUR and
 verify that only To changes. Reopen the list and dismiss it with Back.
 Check that focus returns to To and both values remain visible.
 
+Repeat with a keyboard. With From set to USD and To empty, Tab to To and
+press Enter. Expect focus on ARS. Press Down and Enter to select EUR.
+Reopen To and check that focus starts on EUR. Dismiss with Escape and
+verify that both values remain visible and focus returns to To. With no
+available choices, expect focus on “No currencies available” and no
+selection event.
+
 Verify spoken role, value, expansion, selection and availability with a screen
 reader on the authorized device. Inspect final colors during interaction.
 Report blocked checks and defer commits until both suites pass.
 
 ## Review adoption
 
-- Ask five contributors to assemble the example using the guide. Record the
-  time, any duplicated component and any styling outside the shared rules.
+- Ask five contributors unfamiliar with the system to assemble the From and
+  To example using the guide alone. Record the time, any duplicated
+  component and any styling outside the shared rules.
   At least four must finish within 15 minutes using existing components and roles.
-- Show ten first-time users the example with From set to USD, To set to EUR
-  and the To menu open. Ask them to identify the source, destination and
+- Show ten first-time users the [SC-005 example](./contracts/components.md#reference-pattern)
+  with From set to USD, To set to EUR and the To menu open. Ask them to
+  identify the source, destination and
   unavailable option. At least nine must identify all three without help.
 - Record the results, affected consumers and any migration steps in the
   change record. Update the reference when a rule changes.

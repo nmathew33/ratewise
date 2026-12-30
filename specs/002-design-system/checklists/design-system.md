@@ -19,13 +19,13 @@
 
 ## Component boundaries and interaction states
 
-- [ ] CHK007 Are the inputs, state ownership and events defined for the selector, list and option row? [Completeness, Spec §FR-003, Components §Shared interfaces]
+- [x] CHK007 Are the inputs, state ownership and events defined for the selector, list and option row? [Completeness, Spec §FR-003, Components §Shared interfaces]
 - [x] CHK008 Do the requirements distinguish the selector’s responsibilities from the currency feature’s rules for availability and pair changes? [Consistency, Spec §Assumptions, Data model §Selector state]
 - [x] CHK009 Is the same selector specified for both roles, including either selection order and independent replacement? [Coverage, Spec §FR-003, Currency selection §FR-003–FR-004]
 - [x] CHK010 Is each applicable state assigned to a specific component, with an observable cue beyond color? [Clarity, Spec §FR-004, Components §State and feedback]
 - [x] CHK011 Are focus, press and selection distinguishable when a selected option also has focus? [Edge cases, Spec §Edge Cases, Components §State and feedback]
 - [x] CHK012 Are the requirements for unavailable options consistent about visibility, activation, selection events and whether the list stays open? [Consistency, Spec §FR-004, Data model §Selector state]
-- [ ] CHK013 Are dismissal and reselection requirements explicit about retained values, menu closure and focus restoration? [Recovery, Spec §FR-004, Components §State and feedback]
+- [x] CHK013 Are dismissal and reselection requirements explicit about retained values, menu closure and focus restoration? [Recovery, Spec §FR-004, Components §State and feedback]
 - [x] CHK014 Is there a defined response if a selected identifier disappears or becomes unavailable when the choice list changes? [Exception, Gap, Data model §Selector state]
 - [x] CHK015 Is the expected treatment of a list with no available choices defined or explicitly outside the first release? [Edge cases, Gap, Spec §FR-003]
 
@@ -35,19 +35,19 @@
 - [x] CHK017 Does the 48 by 48 minimum apply unambiguously to both selector triggers and individual choice rows? [Clarity, Spec §FR-006, Foundations §Layout and interaction]
 - [x] CHK018 Are the spoken role, current value, expanded state, selection and availability specified for the relevant controls? [Coverage, Spec §FR-006, Components §State and feedback]
 - [x] CHK019 Are keyboard focus order, access to menu options and return to the trigger defined for selection and dismissal? [Coverage, Gap, Components §State and feedback]
-- [ ] CHK020 Do the requirements explain how long translated names wrap while role labels and codes stay intact at double text size? [Edge cases, Spec §FR-005, Spec §SC-003]
-- [ ] CHK021 Are right-to-left reading order and the letter order of currency codes defined together? [Consistency, Spec §Edge Cases, Foundations §Typography]
+- [x] CHK020 Do the requirements explain how long translated names wrap while role labels and codes stay intact at double text size? [Edge cases, Spec §FR-005, Spec §SC-003]
+- [x] CHK021 Are right-to-left reading order and the letter order of currency codes defined together? [Consistency, Spec §Edge Cases, Foundations §Typography]
 - [x] CHK022 Is the smallest supported layout width specified for judging clipping and overlap at double text size? [Measurability, Gap, Spec §SC-003]
 
 ## Reference quality and change review
 
-- [ ] CHK023 Is the required set of examples clear for every applicable component state in both themes? [Completeness, Spec §FR-007, Spec §SC-001]
-- [ ] CHK024 Does the worked example specify enough content to distinguish From, To and the unavailable option against the currency contract? [Traceability, Spec §FR-007, Components §Reference pattern]
-- [ ] CHK025 Are the guide’s reuse criteria specific enough to distinguish single-choice selection from free-form or multiple-choice input? [Clarity, Spec §User Story 3, Components §Shared interfaces]
-- [ ] CHK026 Do change records require rationale, affected consumers, evidence, migration guidance and corresponding reference updates? [Completeness, Spec §FR-009]
+- [x] CHK023 Is the required set of examples clear for every applicable component state in both themes? [Completeness, Spec §FR-007, Spec §SC-001]
+- [x] CHK024 Does the worked example specify enough content to distinguish From, To and the unavailable option against the currency contract? [Traceability, Spec §FR-007, Components §Reference pattern]
+- [x] CHK025 Are the guide’s reuse criteria specific enough to distinguish single-choice selection from free-form or multiple-choice input? [Clarity, Spec §User Story 3, Components §Shared interfaces]
+- [x] CHK026 Do change records require rationale, affected consumers, evidence, migration guidance and corresponding reference updates? [Completeness, Spec §FR-009]
 - [x] CHK027 Is responsibility for approving exceptions and reviewing shared changes explicit? [Governance, Gap, Spec §FR-008–FR-009]
-- [ ] CHK028 Does the contributor outcome define who qualifies, the time limit, the permitted guidance and what counts as successful reuse? [Measurability, Spec §SC-004]
-- [ ] CHK029 Does the first-use outcome define the sample, the example state and the three identifications required for success? [Measurability, Spec §SC-005, Quickstart §Review adoption]
+- [x] CHK028 Does the contributor outcome define who qualifies, the time limit, the permitted guidance and what counts as successful reuse? [Measurability, Spec §SC-004]
+- [x] CHK029 Does the first-use outcome define the sample, the example state and the three identifications required for success? [Measurability, Spec §SC-005, Quickstart §Review adoption]
 
 ## Notes
 

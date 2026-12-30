@@ -4,11 +4,16 @@
 
 ## Summary
 
-Extend the existing Ratewise theme with a shared vocabulary for color, type,
-spacing, shape and interaction. Build a labeled selector, choice list and option
-row that receive their content and state from the caller. Demonstrate them in
-a browsable reference using From and To. The currency feature will supply the
-currency rules and connect the components to the app.
+Extend the existing Ratewise theme with shared rules for color, type,
+spacing, shape and interaction. Build a labeled selector, choice list and
+option row. Show how to assemble From and To in the reference. The currency
+feature supplies content, owns the selection and connects the components
+to the app.
+
+Document [future amount entry](./contracts/foundations.md#future-amount-entry)
+in the guide for FR-005. Users will enter the number on the currency
+selection screen. A long name wraps above the number on the left. The symbol
+stays on the right of the number row in both reading directions.
 
 ## Technical Context
 
@@ -27,14 +32,19 @@ layout, interaction and semantics. Android Studio previews for visual review.
 
 **Project Type**: Single Android application module with a shared UI package
 
-**Performance Goals**: Theme changes update all examples without feature edits.
-At least 4 of 5 contributors can assemble the example in 15 minutes.
+**Performance Goals**: A single spacing change reaches every affected example
+without component edits. At least 4 of 5 unfamiliar contributors can assemble
+the example in 15 minutes using the guide alone. At least 9 of 10 first-time
+users can identify the source, destination and unavailable option unaided.
 
-**Constraints**: Two themes, 1× and 2× text, both reading directions, 48 dp targets,
-4.5:1 text contrast and 3:1 essential boundary and focus contrast.
+**Constraints**: Two themes, 1× and 2× text, both reading directions, 48 dp
+minimum targets, 4.5:1 text contrast and 3:1 essential boundary and focus
+contrast. At 320 dp after system insets, two 20 dp page insets leave 280 dp
+for each selector. Verify the full name, role and intact code at that width.
 
-**Scale/Scope**: Three reusable components and one worked pattern. No new dependency,
-runtime catalog screen, currency conversion or persistence.
+**Scale/Scope**: Phase one covers three reusable components and one worked
+selection pattern using existing dependencies. Amount entry belongs to a
+later phase.
 
 ## Constitution Check
 
@@ -67,7 +77,10 @@ specs/002-design-system/
 │   ├── foundations.md
 │   └── components.md
 ├── quickstart.md
-└── checklists/requirements.md
+├── tasks.md
+└── checklists/
+    ├── requirements.md
+    └── design-system.md
 ```
 
 ### Source Code (repository root)
@@ -85,7 +98,9 @@ app/src/
 │   │       └── ChoiceRow.kt
 │   └── res/values/strings.xml
 ├── debug/java/com/example/ratewise/ui/DesignSystemPreviews.kt
-├── test/java/com/example/ratewise/ui/ThemeContrastTest.kt
+├── test/java/com/example/ratewise/ui/
+│   ├── ThemeContrastTest.kt
+│   └── ThemeTypographyTest.kt
 └── androidTest/java/com/example/ratewise/ui/SelectorTest.kt
 docs/design-system.md
 ```
@@ -97,21 +112,31 @@ consumer is the [currency selection feature](../001-select-currencies/spec.md).
 
 ## Implementation Sequence
 
-1. **Foundations (P1).** Start with a contrast test for one foreground pairing.
-   Extend to both themes and establish the type and dimension rules. Verify a
-   single spacing override reaches both selector and row. Document each role.
-2. **Components (P2).** Test the empty and populated selector, then list opening,
-   selection, dismissal and unavailable options. Add focus, press and selection
-   feedback in separate cycles. Verify enlarged text, direction and semantics.
-3. **Reference (P3).** Assemble the two-selector example with sample inputs.
-   Review the state matrix, document reuse and change procedures, and run the
-   [validation guide](./quickstart.md). Record measured outcomes separately from
-   proposed design values.
+1. **Foundations (P1).** Start with a contrast test for Ink on Surface in
+   light mode. Extend to both themes and check press feedback. Define type
+   and dimensions in the existing theme. Verify a single inset override
+   reaches both selector and row. Document each role.
+2. **Components (P2).** Test empty and populated selectors, opening, selection,
+   reselection, dismissal and unavailable choices. Cover empty and fully
+   disabled lists. Verify keyboard focus, press feedback and spoken state.
+   At 280 dp, check the trigger and rows with a long translated name in
+   both directions at 1× and 2× text size.
+3. **Reference (P3).** Assemble the two-selector example with sample inputs
+   and cover the applicable states in both themes. Document reuse, future
+   amount placement, change review and exceptions. Follow the
+   [validation guide](./quickstart.md) and record measured outcomes separately
+   from proposed values.
 
 ## Design Review
 
 **After design — pass.** The [research](./research.md) supports the existing
 dependencies. The [model](./data-model.md) keeps state with the consumer.
 The [foundations](./contracts/foundations.md) and [component contract](./contracts/components.md)
-define the reusable rules and verification points. The design introduces no
-constitution exceptions. Device checks remain an implementation gate.
+define the reusable rules and verification points. Each behavior has a
+testable outcome, and the plan separates preparatory refactoring from
+behavior changes. The design requires no constitution exceptions.
+
+The [design checklist](./checklists/design-system.md) records reviewer
+decisions. Complete the outstanding reviews before implementation. Device
+checks require explicit authorization and an already connected API 36+
+device or emulator.
