@@ -14,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -195,6 +196,11 @@ class SelectorTest {
         var source by remember { mutableStateOf(from) }
         var destination by remember { mutableStateOf(to) }
         var openRole by remember { mutableStateOf<String?>(null) }
+        LaunchedEffect(choices) {
+            val availableIds = choices.filter { it.available }.map { it.id }
+            if (source !in availableIds) source = null
+            if (destination !in availableIds) destination = null
+        }
         RatewiseTheme {
             Column(
                 Modifier.padding(horizontal = RatewiseTheme.dimensions.pageInset),
@@ -608,5 +614,36 @@ class SelectorTest {
         val results = mutableListOf<TextLayoutResult>()
         node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
         return results.single()
+    }
+
+    @Test
+    fun removingEuroClearsOnlyToAndAllowsAReplacement() {
+        checkReplacement { choices -> choices.filterNot { it.id == "EUR" } }
+    }
+
+    @Test
+    fun disablingEuroClearsOnlyToAndAllowsAReplacement() {
+        checkReplacement { choices ->
+            choices.map { if (it.id == "EUR") it.copy(available = false) else it }
+        }
+    }
+
+    private fun checkReplacement(update: (List<Choice>) -> List<Choice>) {
+        val choices = mutableStateOf(
+            listOf(Choice("USD", "US Dollar", "USD"), Choice("EUR", "Euro", "EUR"), Choice("ARS", "Peso", "ARS"))
+        )
+        val selections = mutableListOf<String>()
+        compose.setContent { CurrencyPair(choices = choices.value, onSelect = selections::add) }
+        compose.onNodeWithTag("To").performClick()
+        option("Euro (EUR)").performClick()
+        compose.onNodeWithContentDescription("To, Euro (EUR)").assertExists()
+        compose.runOnIdle { choices.value = update(choices.value) }
+        compose.onNodeWithContentDescription("To, Select currency").assertExists()
+        compose.onNodeWithContentDescription("From, US Dollar (USD)").assertExists()
+        compose.onNodeWithTag("To").performClick()
+        option("Peso (ARS)").performClick()
+        compose.onNodeWithContentDescription("From, US Dollar (USD)").assertExists()
+        compose.onNodeWithContentDescription("To, Peso (ARS)").assertIsFocused()
+        assertEquals("Only user selections are reported", listOf("EUR", "ARS"), selections)
     }
 }
