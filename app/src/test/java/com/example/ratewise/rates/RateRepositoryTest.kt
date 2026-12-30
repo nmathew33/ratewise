@@ -4,6 +4,7 @@ import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.*
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -57,6 +58,23 @@ class RateRepositoryTest {
         store.fail = false
         assertEquals(rates, repo.rates(source.values.keys))
         assertEquals(1, source.requests.size)
+        assertEquals(source.values.keys, store.saved.getValue(source.id).rates.keys)
+    }
+
+    @Test
+    fun overlappingFetchesShareEachCodeAndMergeOutOfOrder() = runTest {
+        val repo = repository()
+        repo.catalog()
+        val gate = CompletableDeferred<Unit>()
+        source.beforeQuotes = { if (it == setOf("EUR")) gate.await() }
+        val first = async { repo.rates(setOf("EUR")) }
+        yield()
+        val both = async { repo.rates(setOf("EUR", "ARS")) }
+        yield()
+        gate.complete(Unit)
+        first.await()
+        assertEquals(source.values, both.await() - "USD")
+        assertEquals(listOf(setOf("EUR"), setOf("ARS")), source.requests)
         assertEquals(source.values.keys, store.saved.getValue(source.id).rates.keys)
     }
 }

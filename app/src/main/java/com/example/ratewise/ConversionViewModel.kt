@@ -23,6 +23,7 @@ class ConversionViewModel(
     private val current = MutableStateFlow(EditorState())
     val state = current.asStateFlow()
 
+    private var revision = 0L
     private val conversion get() = current.value.conversion
 
     init {
@@ -57,6 +58,7 @@ class ConversionViewModel(
     }
 
     private fun update(edit: Conversion) {
+        val request = ++revision
         saved["editor"] = arrayListOf(
             edit.pair.first.orEmpty(), edit.pair.second.orEmpty(), edit.edited?.name.orEmpty(), edit.text
         )
@@ -65,9 +67,10 @@ class ConversionViewModel(
         if (pending.status != Status.Loading) return
         viewModelScope.launch {
             val rates = repository.rates(setOfNotNull(edit.pair.first, edit.pair.second))
+            if (request != revision || edit.pair != conversion.pair) return@launch
             val calculated = edit.calculate(locale, rates) { 2 }
             val result = if (calculated.status == Status.Loading) calculated.copy(status = Status.Unavailable) else calculated
-            current.value = current.value.copy(conversion = result)
+            current.value = current.value.copy(conversion = result.copy(open = conversion.open))
         }
     }
 }

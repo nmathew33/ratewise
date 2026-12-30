@@ -71,4 +71,45 @@ class ConversionViewModelTest {
             }
         }
     }
+
+    @Test
+    fun lateRepliesCannotReplaceClearedChangedOrReversedEdits() {
+        for (action in listOf("clear", "reverse", "change")) {
+            val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+            source.beforeQuotes = { gate.await() }
+            val model = editor()
+            model.select(Position.First, "USD")
+            model.select(Position.Second, "EUR")
+            model.edit(Position.First, "10")
+            when (action) {
+                "clear" -> model.edit(Position.First, "")
+                "reverse" -> model.edit(Position.Second, "4")
+                else -> model.select(Position.Second, "ARS")
+            }
+            gate.complete(Unit)
+            val expected = when (action) {
+                "clear" -> ""
+                "reverse" -> "5.00"
+                else -> "10000.00"
+            }
+            assertEquals(action, expected, model.state.value.conversion.result)
+        }
+    }
+
+    @Test
+    fun delayedCatalogRestoresLowerEditButAcceptsANewerEditDuringLoading() {
+        val saved = SavedStateHandle()
+        editor(saved).apply {
+            select(Position.First, "EUR")
+            select(Position.Second, "ARS")
+            edit(Position.Second, "5000")
+        }
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        source.beforeCatalog = { gate.await() }
+        val model = editor(saved)
+        assertEquals("5000", model.state.value.conversion.display(Position.Second))
+        model.edit(Position.First, "1.00")
+        gate.complete(Unit)
+        assertEquals("1250.00", model.state.value.conversion.display(Position.Second))
+    }
 }

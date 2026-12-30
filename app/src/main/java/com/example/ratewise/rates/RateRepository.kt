@@ -5,6 +5,9 @@ import java.time.Clock
 import java.time.ZoneOffset
 import java.time.Instant
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 class RateRepository(
     private val source: CurrencySource,
@@ -33,29 +36,67 @@ class RateRepository(
         }
     }
 
-    suspend fun catalog(): Map<String, Currency> {
-        val old = snapshot()
-        val cached = old.catalog
-        if (cached != null && fresh(cached.fetchedAt)) {
-            save(old)
-            return cached.currencies
+    private val lock = Mutex()
+    private var loadingCatalog: Deferred<Map<String, Currency>>? = null
+    private val loadingRates = mutableMapOf<String, Deferred<Unit>>()
+
+    suspend fun catalog(): Map<String, Currency> = coroutineScope {
+        val request = lock.withLock {
+            val cached = snapshot().catalog
+            if (cached != null && fresh(cached.fetchedAt)) {
+                save(snapshot())
+                return@coroutineScope cached.currencies
+            }
+            loadingCatalog ?: async(start = CoroutineStart.LAZY) {
+                try {
+                    val currencies = attempt { source.catalog() }
+                    if (currencies == null || "USD" !in currencies) return@async cached?.currencies.orEmpty()
+                    val catalog = Catalog(source.id, currencies, clock.instant())
+                    lock.withLock { save(snapshot().copy(catalog = catalog)) }
+                    currencies
+                } finally {
+                    withContext(NonCancellable) { lock.withLock { loadingCatalog = null } }
+                }
+            }.also { loadingCatalog = it }
         }
-        val currencies = attempt { source.catalog() }
-        if (currencies == null || "USD" !in currencies) return cached?.currencies.orEmpty()
-        save(old.copy(catalog = Catalog(source.id, currencies, clock.instant())))
-        return currencies
+        request.await()
     }
 
-    suspend fun rates(codes: Set<String>): Map<String, BigDecimal> {
-        val old = snapshot()
-        val missing = (codes - "USD").filterNot { old.rates[it]?.let { rate -> fresh(rate.fetchedAt) } == true }.toSet()
-        val values: Map<String, BigDecimal> = if (missing.isEmpty()) emptyMap() else attempt { source.quotes(missing) }.orEmpty()
-        val fetched = clock.instant()
-        val rates: Map<String, Rate> = old.rates + values.filter { (code, value) -> code in missing && value.signum() > 0 }
-            .mapValues { (code, value) -> Rate(source.id, code, value, fetched) }
-        save(old.copy(rates = rates))
-        return rates.filter { (code, rate) -> code in codes && fresh(rate.fetchedAt) }
-            .mapValues { (_, rate) -> rate.value } + ("USD" to BigDecimal.ONE)
+    suspend fun rates(codes: Set<String>): Map<String, BigDecimal> = coroutineScope {
+        val requests = lock.withLock {
+            val cached = snapshot().rates
+            val missing = (codes - "USD").filterNot { code ->
+                code in loadingRates || cached[code]?.let { fresh(it.fetchedAt) } == true
+            }.toSet()
+            if (missing.isNotEmpty()) {
+                val request = async(start = CoroutineStart.LAZY) { fetch(missing) }
+                missing.forEach { loadingRates[it] = request }
+                request.start()
+            }
+            codes.mapNotNull { loadingRates[it] }.distinct()
+        }
+        requests.awaitAll()
+        lock.withLock {
+            val latest = snapshot()
+            if (requests.isEmpty()) save(latest)
+            latest.rates.filter { (code, rate) -> code in codes && fresh(rate.fetchedAt) }
+                .mapValues { (_, rate) -> rate.value } + ("USD" to BigDecimal.ONE)
+        }
+    }
+
+    private suspend fun fetch(missing: Set<String>) {
+        try {
+            val values = attempt { source.quotes(missing) }.orEmpty()
+            val fetched = clock.instant()
+            val updates = values.filter { (code, value) -> code in missing && value.signum() > 0 }
+                .mapValues { (code, value) -> Rate(source.id, code, value, fetched) }
+            lock.withLock {
+                val latest = snapshot()
+                save(latest.copy(rates = latest.rates + updates))
+            }
+        } finally {
+            withContext(NonCancellable) { lock.withLock { missing.forEach { loadingRates.remove(it) } } }
+        }
     }
 
     private suspend fun <T> attempt(block: suspend () -> T): T? = try {
