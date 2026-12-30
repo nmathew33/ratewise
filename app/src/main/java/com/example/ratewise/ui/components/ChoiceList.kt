@@ -2,6 +2,7 @@ package com.example.ratewise.ui.components
 
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -32,7 +33,12 @@ fun ChoiceList(
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val dimensions = RatewiseTheme.dimensions
     DropdownMenu(
+        shape = RoundedCornerShape(dimensions.controlRadius),
+        containerColor = MaterialTheme.colorScheme.surface,
+        shadowElevation = dimensions.menuElevation,
+        tonalElevation = dimensions.surfaceElevation,
         expanded = expanded,
         onDismissRequest = onDismiss,
         modifier = modifier.onPreviewKeyEvent { event ->

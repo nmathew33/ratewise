@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -720,5 +721,28 @@ class SelectorTest {
                 assertEquals("$label inset", inset.value, actual.value, 0.5f)
             }
         }
+    }
+
+    @Test
+    fun oneMinimumTargetOverrideReachesBothSelectorsAndRows() {
+        compose.setContent {
+            RatewiseTheme(dimensions = Dimensions(minimumTarget = 120.dp)) {
+                Column {
+                    LabeledSelector("To", "Select currency", emptyList(), null, false, {}, {}, {})
+                    ChoiceRow(Choice("ARS", "Peso"), selected = false, onSelect = {})
+                }
+            }
+        }
+        compose.onNodeWithContentDescription("To, Select currency").assertHeightIsAtLeast(120.dp)
+        compose.onNodeWithContentDescription("Peso").assertHeightIsAtLeast(120.dp)
+    }
+
+    @Test
+    fun openMenuUsesTheSameCornerShapeAsItsTrigger() {
+        compose.setContent { CurrencyPair() }
+        val to = compose.onNodeWithTag("To")
+        val shape = SemanticsMatcher.expectValue(SemanticsProperties.Shape, RoundedCornerShape(12.dp))
+        to.assert(shape).performClick()
+        compose.onNode(hasAnyAncestor(isPopup()) and shape, useUnmergedTree = true).assertExists()
     }
 }

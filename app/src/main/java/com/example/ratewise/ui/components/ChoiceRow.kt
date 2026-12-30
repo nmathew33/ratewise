@@ -7,6 +7,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
@@ -64,6 +65,7 @@ fun ChoiceRow(
         enabled = choice.available,
         onClick = { if (choice.available) onSelect(choice.id) },
         modifier = modifier
+            .sizeIn(minWidth = dimensions.minimumTarget, minHeight = dimensions.minimumTarget)
             .focusProperties { canFocus = choice.available }
             .onFocusChanged { focused = it.isFocused }
             .clip(shape)

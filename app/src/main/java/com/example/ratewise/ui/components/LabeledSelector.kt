@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
@@ -24,6 +25,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -93,14 +95,17 @@ internal fun SelectorButton(
     val colors = MaterialTheme.colorScheme
     val border = if (focused) BorderStroke(dimensions.focusRing, colors.primary)
         else BorderStroke(dimensions.boundary, colors.outline)
+    val shape = RoundedCornerShape(dimensions.controlRadius)
     OutlinedButton(
         onClick = onOpen,
         interactionSource = interactionSource,
-        shape = RoundedCornerShape(dimensions.controlRadius),
+        shape = shape,
         border = border,
         colors = ButtonDefaults.outlinedButtonColors(containerColor = colors.surface, contentColor = colors.primary),
         modifier = modifier
+            .sizeIn(minWidth = dimensions.minimumTarget, minHeight = dimensions.minimumTarget)
             .fillMaxWidth()
+            .shadow(dimensions.surfaceElevation, shape)
             .focusProperties { canFocus = true }
             .onFocusChanged { focused = it.isFocused }
             .semantics {
