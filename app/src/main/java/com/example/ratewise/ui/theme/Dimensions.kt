@@ -12,6 +12,10 @@ data class Dimensions(
     val labelGap: Dp = 4.dp,
     val groupGap: Dp = 12.dp,
     val pageInset: Dp = 20.dp,
+    val controlRadius: Dp = 12.dp,
+    val rowRadius: Dp = 8.dp,
+    val boundary: Dp = 1.dp,
+    val focusRing: Dp = 2.dp,
 )
 
 internal val LocalDimensions = staticCompositionLocalOf { Dimensions() }

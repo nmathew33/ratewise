@@ -25,4 +25,24 @@ class DimensionsTest {
     fun `page content has 20 dp insets`() {
         assertEquals("pageInset", 20.dp, Dimensions().pageInset)
     }
+
+    @Test
+    fun `controls and menus use 12 dp corners`() {
+        assertEquals("controlRadius", 12.dp, Dimensions().controlRadius)
+    }
+
+    @Test
+    fun `choice rows use 8 dp corners`() {
+        assertEquals("rowRadius", 8.dp, Dimensions().rowRadius)
+    }
+
+    @Test
+    fun `resting controls use a 1 dp boundary`() {
+        assertEquals("boundary", 1.dp, Dimensions().boundary)
+    }
+
+    @Test
+    fun `focus indicators use a 2 dp outline`() {
+        assertEquals("focusRing", 2.dp, Dimensions().focusRing)
+    }
 }
