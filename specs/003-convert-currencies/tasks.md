@@ -96,8 +96,8 @@ Converting 10 EUR must yield 20.00 USD without calling Frankfurter.
 ## Phase 6 — Polish and cross-cutting checks
 
 - [X] T037 Measure SC-002 using specs/003-convert-currencies/quickstart.md and app/src/androidTest/java/com/example/ratewise/CurrencySelectionScreenTest.kt. Record first rendered correct values for 100 warm edits per field and provider call counts. Address measured regressions with focused tests before changes.
-- [ ] T038 Run the accessibility, layout and catalog checks in specs/003-convert-currencies/quickstart.md including TalkBack, hardware keys, focus restoration and symbol fallback. Record outcomes against SC-004 and SC-006. Check alphabetical order, code ties, disabled rows and SC-008 accessibility at both input limits.
-- [ ] T039 Run the debug build and both full suites per AGENTS.md and specs/003-convert-currencies/quickstart.md. Record SC-001 through SC-008 evidence or blockers there. Keep live checks separate from deterministic tests.
+- [X] T038 Run the accessibility, layout and catalog checks in specs/003-convert-currencies/quickstart.md including TalkBack, hardware keys, focus restoration and symbol fallback. Record outcomes against SC-004 and SC-006. Check alphabetical order, code ties, disabled rows and SC-008 accessibility at both input limits.
+- [X] T039 Run the debug build and both full suites per AGENTS.md and specs/003-convert-currencies/quickstart.md. Record SC-001 through SC-008 evidence or blockers there. Keep live checks separate from deterministic tests.
 
 ## Dependencies & Execution Order
 

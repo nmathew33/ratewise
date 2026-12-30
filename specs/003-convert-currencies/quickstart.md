@@ -101,3 +101,41 @@ currencies, 35 crypto assets and 4 metals. Counts describe this fixture only.
   per field with zero additional provider calls. First field p95 55.35 ms,
   maximum 99.25 ms. Second field p95 56.48 ms, maximum 57.76 ms. The test
   logs each sample under WarmEdits. This excludes physical keyboard latency.
+- SC-001 and SC-007 — JVM checks passed all six directions, zero, half-up
+  rounding, ten alternating edits, pending edits and stale completions. On
+  device, editing 5000 ARS gave 4.00 EUR immediately. Recreation retained
+  the lower input after focus moved. Clearing either side cleared the result.
+- SC-003 — Fixed-clock tests passed for reuse after restart at 23:59:30 UTC,
+  refresh at 00:00 UTC, failed writes and retry without renewing expired
+  quotes. File tests preserved distinct retrieval instants and exact decimals.
+- SC-004 — Narrow layout checks passed at 320 dp in light and dark, LTR and
+  RTL, at 100% and 200% text. The symbol stayed anchored. Focusing
+  999999999999999000.00 did not trigger an input limit.
+- SC-005 — Swapping the source during a pending request, retrying and
+  switching back showed 20.00 then 12.50 USD for 10 EUR. No live provider
+  was used in these tests.
+- SC-006 — Both menus matched the captured catalog in display order, including
+  offline reopening in English and German. Checks covered ties, disabled rows,
+  last-row keyboard navigation, popup focus restoration, CMD fallback, additions
+  and removals. All 160 non-USD currencies converted both ways after offline
+  restart with fixed quotes. 150 JPY and 0.300 KWD converted both ways.
+- SC-008 — Device tests passed for both fields and both decimal separators.
+  The 16th integer digit and ninth fractional digit produced separate accessible
+  errors. Correcting input resumed conversion. With TalkBack temporarily
+  enabled, the Android accessibility tree exposed separate selector and amount
+  labels, keyboard focus on the lower field and the 15-digit limit message.
+  Spoken output could not be monitored. The enabled service list,
+  accessibility and touch exploration settings were restored and verified.
+
+### Separate live check
+
+On the same emulator the debug app loaded the Frankfurter catalog and showed
+13 ALL for 10 AFN. This observed result depends on live rates and device
+currency precision. It is excluded from deterministic expectations.
+
+### Final automated checks
+
+The debug build passed. All 54 JVM and 65 instrumented tests passed with no
+skips on the API 37 emulator. The final run used
+`./gradlew test :app:assembleDebug :app:connectedDebugAndroidTest --max-workers=2 --no-daemon`
+after a persistent Gradle daemon exited during an earlier device run.
