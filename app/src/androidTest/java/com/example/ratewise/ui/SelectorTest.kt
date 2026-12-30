@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,6 +26,8 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.SemanticsActions
@@ -33,17 +36,21 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -56,7 +63,11 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.withKeyDown
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.style.ResolvedTextDirection
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.platform.app.InstrumentationRegistry
@@ -514,5 +525,88 @@ class SelectorTest {
         val second = background.luminance()
         val ratio = (maxOf(first, second) + 0.05f) / (minOf(first, second) + 0.05f)
         assertTrue("$label expected $minimum:1, measured $ratio:1 on $background", ratio >= minimum)
+    }
+
+    @Test
+    fun triggerAndPopupFillTheUsableWidthOfANarrowPage() {
+        compose.setContent {
+            Box(Modifier.width(320.dp)) { CurrencyPair(to = "EUR") }
+        }
+        val to = compose.onNodeWithTag("To")
+        to.assertWidthIsEqualTo(280.dp).assertHeightIsAtLeast(48.dp).performClick()
+        compose.onNode(isPopup()).assertWidthIsEqualTo(280.dp)
+        option("Euro (EUR)").assertWidthIsEqualTo(280.dp).assertHeightIsAtLeast(48.dp)
+    }
+
+    @Test
+    fun namesWrapAndCodesStayIntactAtBothWidthsAndScalesInEachThemeAndDirection() {
+        val name = "Dólar de los Estados Unidos de América"
+        val choice = Choice("USD", name, "USD")
+        val page = mutableStateOf(320.dp)
+        val rtl = mutableStateOf(false)
+        val scale = mutableStateOf(1f)
+        val dark = mutableStateOf(false)
+        compose.setContent {
+            val density = Density(LocalDensity.current.density, scale.value)
+            val direction = if (rtl.value) LayoutDirection.Rtl else LayoutDirection.Ltr
+            CompositionLocalProvider(LocalDensity provides density, LocalLayoutDirection provides direction) {
+                RatewiseTheme(darkTheme = dark.value) {
+                    val dimensions = RatewiseTheme.dimensions
+                    Column(Modifier.width(page.value).padding(horizontal = dimensions.pageInset)) {
+                        LabeledSelector("From", "Select currency", listOf(choice), "USD", false, {}, {}, {},
+                            modifier = Modifier.testTag("trigger"))
+                        ChoiceRow(choice, selected = true, onSelect = {}, modifier = Modifier.testTag("row"))
+                    }
+                }
+            }
+        }
+        for (night in listOf(false, true)) {
+            for (rightToLeft in listOf(false, true)) {
+                for (fontScale in listOf(1f, 2f)) {
+                    for (width in listOf(320.dp, 360.dp)) {
+                        compose.runOnIdle {
+                            page.value = width
+                            rtl.value = rightToLeft
+                            scale.value = fontScale
+                            dark.value = night
+                        }
+                        val case = "$width, scale $fontScale, RTL $rightToLeft, dark $night"
+                        for (tag in listOf("trigger", "row")) {
+                            val target = compose.onNodeWithTag(tag)
+                            target.assertWidthIsEqualTo(width - 40.dp).assertHeightIsAtLeast(48.dp)
+                            val bounds = target.getUnclippedBoundsInRoot()
+                            val value = childText(tag, name)
+                            val code = childText(tag, "(USD)")
+                            val nameBounds = value.getUnclippedBoundsInRoot()
+                            val codeBounds = code.getUnclippedBoundsInRoot()
+                            val start = if (rightToLeft) bounds.right - nameBounds.right else nameBounds.left - bounds.left
+                            assertEquals("$case $tag inset", 16f, start.value, 0.5f)
+                            assertTrue("$case $tag code below value", codeBounds.top >= nameBounds.bottom)
+                            assertTrue("$case $tag within target", codeBounds.bottom <= bounds.bottom)
+                            assertTrue("$case $tag name fits", !layoutResult(value).hasVisualOverflow)
+                            val codeLayout = layoutResult(code)
+                            assertEquals("$case $tag code lines", 1, codeLayout.lineCount)
+                            assertEquals("$case $tag code direction", ResolvedTextDirection.Ltr,
+                                codeLayout.getParagraphDirection(0))
+                            if (width == 320.dp && fontScale == 2f) {
+                                assertTrue("$case $tag wraps", layoutResult(value).lineCount > 1)
+                            }
+                        }
+                        val role = childText("trigger", "From")
+                        assertTrue("$case role above value", role.getUnclippedBoundsInRoot().bottom <=
+                            childText("trigger", name).getUnclippedBoundsInRoot().top)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun childText(tag: String, text: String) =
+        compose.onNode(hasAnyAncestor(hasTestTag(tag)) and hasText(text), useUnmergedTree = true)
+
+    private fun layoutResult(node: SemanticsNodeInteraction): TextLayoutResult {
+        val results = mutableListOf<TextLayoutResult>()
+        node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+        return results.single()
     }
 }

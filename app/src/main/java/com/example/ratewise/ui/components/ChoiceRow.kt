@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenuItem
@@ -56,6 +57,7 @@ fun ChoiceRow(
     val ring = if (focused) Modifier.border(dimensions.focusRing, colors.primary, shape) else Modifier
     DropdownMenuItem(
         trailingIcon = if (selected) ({ Checkmark() }) else null,
+        contentPadding = PaddingValues(dimensions.controlInset),
         enabled = choice.available,
         onClick = { if (choice.available) onSelect(choice.id) },
         modifier = modifier
