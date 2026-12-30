@@ -8,8 +8,11 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import com.example.ratewise.R
 import com.example.ratewise.ui.theme.RatewiseTheme
 
 @Composable
@@ -27,9 +30,13 @@ fun LabeledSelector(
     val dimensions = RatewiseTheme.dimensions
     val selected = choices.firstOrNull { it.id == selectedId }
     val value = selected?.displayLabel ?: prompt
+    val expansion = stringResource(if (expanded) R.string.selector_expanded else R.string.selector_collapsed)
     OutlinedButton(
         onClick = onOpen,
-        modifier = modifier.semantics { contentDescription = "$label, $value" },
+        modifier = modifier.semantics {
+            contentDescription = "$label, $value"
+            stateDescription = expansion
+        },
         contentPadding = PaddingValues(dimensions.controlInset)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(dimensions.labelGap)) {

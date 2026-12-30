@@ -21,6 +21,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -185,5 +188,26 @@ class SelectorTest {
         compose.onNodeWithContentDescription("To, Euro (EUR)").assertExists()
         compose.onNodeWithText("Euro", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithText("(EUR)", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun expandedSelectorAnnouncesItsOpenState() {
+        compose.setContent {
+            RatewiseTheme {
+                LabeledSelector(
+                    label = "To",
+                    prompt = stringResource(R.string.select_currency),
+                    choices = emptyList(),
+                    selectedId = null,
+                    expanded = true,
+                    onOpen = {},
+                    onDismiss = {},
+                    onSelect = {}
+                )
+            }
+        }
+        compose.onNodeWithContentDescription("To, Select currency").assert(
+            SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Expanded")
+        )
     }
 }
