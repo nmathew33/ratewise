@@ -5,6 +5,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 
 internal val DarkColorScheme = darkColorScheme(
     outline = DarkOutline,
@@ -43,11 +44,19 @@ internal val LightColorScheme = lightColorScheme(
 @Composable
 fun RatewiseTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    dimensions: Dimensions = Dimensions(),
     content: @Composable () -> Unit
 ) {
-    MaterialTheme(
-        colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
-        typography = Typography,
-        content = content
-    )
+    CompositionLocalProvider(LocalDimensions provides dimensions) {
+        MaterialTheme(
+            colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
+            typography = Typography,
+            content = content
+        )
+    }
+}
+
+object RatewiseTheme {
+    val dimensions: Dimensions
+        @Composable get() = LocalDimensions.current
 }

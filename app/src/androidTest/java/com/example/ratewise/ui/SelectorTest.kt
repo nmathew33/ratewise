@@ -1,13 +1,26 @@
 package com.example.ratewise.ui
 
 import android.content.res.Configuration
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.example.ratewise.ui.theme.Dimensions
 import com.example.ratewise.ui.theme.RatewiseTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -46,5 +59,40 @@ class SelectorTest {
             assertEquals("Dark Ink", Color(0xFFF5F7FA), ink)
             assertEquals("Dark Surface", Color(0xFF242834), surface)
         }
+    }
+
+    @Test
+    fun overridingTheControlInsetMovesBothEdgesOfTheValueAndAction() {
+        val override = mutableStateOf(false)
+        compose.setContent {
+            val dimensions = if (override.value) Dimensions(controlInset = 20.dp) else Dimensions()
+            RatewiseTheme(dimensions = dimensions) {
+                val inset = RatewiseTheme.dimensions.controlInset
+                Column {
+                    Box(Modifier.testTag("value").padding(horizontal = inset)) {
+                        Text("USD", Modifier.testTag("valueText"))
+                    }
+                    Button(
+                        onClick = {},
+                        modifier = Modifier.testTag("action"),
+                        contentPadding = PaddingValues(horizontal = inset)
+                    ) {
+                        Text("Choose", Modifier.testTag("actionText"))
+                    }
+                }
+            }
+        }
+        assertInsets("value", 16.dp)
+        assertInsets("action", 16.dp)
+        compose.runOnIdle { override.value = true }
+        assertInsets("value", 20.dp)
+        assertInsets("action", 20.dp)
+    }
+
+    private fun assertInsets(tag: String, expected: Dp) {
+        val outer = compose.onNodeWithTag(tag).getUnclippedBoundsInRoot()
+        val inner = compose.onNodeWithTag("${tag}Text", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals("$tag left inset", expected.value, (inner.left - outer.left).value, 0.5f)
+        assertEquals("$tag right inset", expected.value, (outer.right - inner.right).value, 0.5f)
     }
 }
