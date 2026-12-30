@@ -56,6 +56,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasNoClickAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -309,7 +310,7 @@ class SelectorTest {
             trigger.performClick()
             compose.onNode(isPopup()).assertExists()
             action()
-            compose.onNode(isPopup()).assertDoesNotExist()
+            awaitReturnTo("To")
             compose.onNodeWithContentDescription("From, US Dollar (USD)").assertExists()
             compose.onNodeWithContentDescription("To, $expected").assertIsFocused()
             assertEquals("Dismissal must emit no selection", emptyList<String>(), selections)
@@ -317,6 +318,11 @@ class SelectorTest {
         dismiss { pressBack() }
         dismiss { option("Euro (EUR)").performKeyInput { pressKey(Key.Escape) } }
         dismiss { tapOutsideMenu() }
+    }
+
+    private fun awaitReturnTo(role: String) {
+        compose.waitUntilDoesNotExist(isPopup(), timeoutMillis = 5000)
+        compose.waitUntilAtLeastOneExists(isFocused() and hasTestTag(role), timeoutMillis = 5000)
     }
 
     private fun tapOutsideMenu() {
@@ -343,7 +349,7 @@ class SelectorTest {
         compose.onNodeWithTag("To").performClick()
         option("Euro (EUR)").performClick()
         assertEquals("One destination ID", listOf("EUR"), selections)
-        compose.onNode(isPopup()).assertDoesNotExist()
+        awaitReturnTo("To")
         compose.onNodeWithContentDescription("From, US Dollar (USD)").assertExists()
         compose.onNodeWithContentDescription("To, Euro (EUR)").assertIsFocused()
     }
@@ -355,7 +361,7 @@ class SelectorTest {
         compose.onNodeWithTag("To").performClick()
         option("Euro (EUR)").performClick()
         assertEquals("Reselection", listOf("EUR"), selections)
-        compose.onNode(isPopup()).assertDoesNotExist()
+        awaitReturnTo("To")
         compose.onNodeWithContentDescription("From, US Dollar (USD)").assertExists()
         compose.onNodeWithContentDescription("To, Euro (EUR)").assertIsFocused()
     }
@@ -368,7 +374,7 @@ class SelectorTest {
         compose.onNodeWithTag("From").performClick()
         option("円").performClick()
         assertEquals("Stable identifier", listOf("JPY"), selections)
-        compose.onNode(isPopup()).assertDoesNotExist()
+        awaitReturnTo("From")
         compose.onNodeWithContentDescription("From, 円").assertIsFocused()
         compose.onNodeWithContentDescription("To, Euro (EUR)").assertExists()
     }
@@ -663,7 +669,7 @@ class SelectorTest {
         status.performKeyInput { pressKey(Key.Enter) }
         compose.onNode(isPopup()).assertExists()
         status.performKeyInput { pressKey(Key.Escape) }
-        compose.onNode(isPopup()).assertDoesNotExist()
+        awaitReturnTo("To")
         compose.onNodeWithContentDescription("To, Select currency").assertIsFocused()
         assertEquals("No available selections", emptyList<String>(), selections)
     }
@@ -681,9 +687,38 @@ class SelectorTest {
         row.performTouchInput { click() }
         compose.onNode(isPopup()).assertExists()
         pressBack()
-        compose.onNode(isPopup()).assertDoesNotExist()
+        awaitReturnTo("To")
         compose.onNodeWithContentDescription("From, US Dollar (USD)").assertExists()
         compose.onNodeWithContentDescription("To, Select currency").assertIsFocused()
         assertEquals("No available selections", emptyList<String>(), selections)
+    }
+
+    @Test
+    fun studyPreviewShowsBothValuesTheDisabledSourceAndFocusedDestination() {
+        val example = PairExamples().values.single { it.name.startsWith("SC-005") }
+        compose.setContent { Box(Modifier.width(320.dp)) { CurrencyPairExample(example) } }
+        compose.onNodeWithContentDescription("From, US Dollar (USD)").assertIsDisplayed()
+        compose.onNodeWithContentDescription("To, Euro (EUR)").assertIsDisplayed()
+        compose.onNodeWithContentDescription("US Dollar (USD)").assertIsDisplayed().assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Euro (EUR)").assertIsDisplayed().assertIsSelected().assertIsFocused()
+    }
+
+    @Test
+    fun previewInsetOverrideMovesBothSelectorsAndMenuRowsTogether() {
+        val examples = PairExamples().values.filter { it.toOpen && it.to?.id == "EUR" }.toList()
+        val example = mutableStateOf(examples.single { it.inset == 16.dp })
+        compose.setContent { Box(Modifier.width(320.dp)) { CurrencyPairExample(example.value) } }
+        for (inset in listOf(16.dp, 20.dp)) {
+            compose.runOnIdle { example.value = examples.single { it.inset == inset } }
+            for (label in listOf("From, US Dollar (USD)", "To, Euro (EUR)", "US Dollar (USD)", "Euro (EUR)")) {
+                val target = compose.onNodeWithContentDescription(label)
+                val name = compose.onNode(
+                    hasAnyAncestor(hasContentDescription(label)) and hasText(label.substringBefore(" (").substringAfter(", ")),
+                    useUnmergedTree = true
+                )
+                val actual = name.getUnclippedBoundsInRoot().left - target.getUnclippedBoundsInRoot().left
+                assertEquals("$label inset", inset.value, actual.value, 0.5f)
+            }
+        }
     }
 }
