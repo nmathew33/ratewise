@@ -6,7 +6,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -39,8 +38,7 @@ fun ChoiceList(
                 choice,
                 selected = choice.id == selectedId,
                 onSelect = onSelect,
-                modifier = (if (choice.id == initial) Modifier.focusRequester(focus) else Modifier)
-                    .focusProperties { canFocus = choice.available }
+                modifier = if (choice.id == initial) Modifier.focusRequester(focus) else Modifier
             )
         }
         LaunchedEffect(expanded, initial) {

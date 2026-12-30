@@ -20,6 +20,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
@@ -28,11 +31,15 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
@@ -60,6 +67,7 @@ import com.example.ratewise.ui.components.LabeledSelector
 import com.example.ratewise.ui.theme.Dimensions
 import com.example.ratewise.ui.theme.RatewiseTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -387,5 +395,124 @@ class SelectorTest {
         option("Peso").assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
         option("Euro").assertIsFocused().performKeyInput { pressKey(Key.DirectionUp) }
         option("Peso").assertIsFocused()
+    }
+
+    @Test
+    fun selectedRowShowsFillAndTrailingCheckmark() {
+        compose.setContent {
+            RatewiseTheme(darkTheme = false) {
+                ChoiceRow(Choice("EUR", "Euro", "EUR"), selected = true, onSelect = {})
+            }
+        }
+        val row = compose.onNodeWithContentDescription("Euro (EUR)").assertIsSelected()
+        val pixels = row.captureToImage().toPixelMap()
+        assertEquals("Selected fill", Color(0xFFD9F4F3), pixels[2, pixels.height / 2])
+        assertTrue("Checkmark at the trailing edge", pixels.hasTrailingAccent())
+    }
+
+    private fun PixelMap.hasTrailingAccent(): Boolean {
+        for (x in width * 3 / 4 until width) {
+            for (y in height / 4 until height * 3 / 4) {
+                if (this[x, y] == Color(0xFF006D70)) return true
+            }
+        }
+        return false
+    }
+
+    @Test
+    fun focusedSelectionKeepsItsCheckmarkAndAddsAnIndependentOutline() {
+        compose.setContent {
+            RatewiseTheme(darkTheme = false) {
+                ChoiceRow(Choice("EUR", "Euro"), selected = true, onSelect = {})
+            }
+        }
+        val row = compose.onNodeWithContentDescription("Euro")
+        row.performSemanticsAction(SemanticsActions.RequestFocus)
+        val pixels = row.assertIsSelected().assertIsFocused().captureToImage().toPixelMap()
+        assertEquals("Focus outline", Color(0xFF006D70), pixels[1, pixels.height / 2])
+        assertTrue("Checkmark remains visible", pixels.hasTrailingAccent())
+    }
+
+    @Test
+    fun selectorReversesChevronAndShowsFocusOutline() {
+        compose.setContent {
+            CurrencyPair()
+        }
+        val trigger = compose.onNodeWithTag("To")
+        val closed = trigger.captureToImage().toPixelMap()
+        assertTrue("Downward chevron", closed.hasTrailingAccent())
+        trigger.performSemanticsAction(SemanticsActions.RequestFocus)
+        val focused = trigger.captureToImage().toPixelMap()
+        assertEquals("Trigger focus outline", Color(0xFF006D70), focused[1, focused.height / 2])
+        trigger.performClick()
+        val expanded = trigger.captureToImage().toPixelMap()
+        assertTrue("Upward chevron", expanded.hasTrailingAccent())
+        assertTrue("Chevron reverses on opening", closed.chevronSlope() > 0 && expanded.chevronSlope() < 0)
+    }
+
+    private fun PixelMap.chevronSlope(): Int {
+        val center = width - with(compose.density) { 26.dp.roundToPx() }
+        val radius = with(compose.density) { 9.dp.roundToPx() }
+        var slope = 0
+        for (x in center - radius..center + radius) {
+            for (y in height / 4 until height * 3 / 4) {
+                if (this[x, y] == Color(0xFF006D70)) {
+                    slope += (radius / 2 - kotlin.math.abs(x - center)) * (y - height / 2)
+                }
+            }
+        }
+        return slope
+    }
+
+    @Test
+    fun pressingSelectorsAndRowsPreservesReadableTextAndBoundariesInBothThemes() {
+        val dark = mutableStateOf(false)
+        compose.setContent {
+            RatewiseTheme(darkTheme = dark.value) {
+                Column {
+                    LabeledSelector("To", "Select currency", emptyList(), null, false, {}, {}, {})
+                    ChoiceRow(Choice("EUR", "Euro"), selected = true, onSelect = {})
+                }
+            }
+        }
+        for (night in listOf(false, true)) {
+            compose.runOnIdle { dark.value = night }
+            val text = if (night) Color(0xFFC0CAD4) else Color(0xFF4D5A67)
+            val ink = if (night) Color(0xFFF5F7FA) else Color(0xFF202633)
+            val accent = if (night) Color(0xFF59D2D5) else Color(0xFF006D70)
+            val outline = if (night) Color(0xFF90A0B2) else Color(0xFF677884)
+            val trigger = compose.onNodeWithContentDescription("To, Select currency")
+            val row = compose.onNodeWithContentDescription("Euro")
+            val pressed = pressedPixels(trigger)
+            assertContrast("Pressed label", text, pressed, 4.5f)
+            assertContrast("Pressed indicator", accent, pressed, 3f)
+            assertContrast("Pressed outline", outline, pressed, 3f)
+            assertContrast("Pressed selected row", ink, pressedPixels(row), 4.5f)
+        }
+    }
+
+    private fun pressedPixels(target: SemanticsNodeInteraction): Color {
+        fun sample(): Color {
+            val pixels = target.captureToImage().toPixelMap()
+            return pixels[pixels.width / 2, pixels.height / 6]
+        }
+        val resting = sample()
+        target.performTouchInput { down(center) }
+        try {
+            compose.mainClock.advanceTimeBy(300)
+            target.assertIsEnabled().assertIsDisplayed()
+            val pressed = sample()
+            assertTrue("Press feedback must change $resting", resting != pressed)
+            return pressed
+        } finally {
+            target.performTouchInput { cancel() }
+        }
+    }
+
+    private fun assertContrast(label: String, foreground: Color, background: Color, minimum: Float) {
+        val first = foreground.luminance()
+        val second = background.luminance()
+        val ratio = (maxOf(first, second) + 0.05f) / (minOf(first, second) + 0.05f)
+        assertTrue("$label expected $minimum:1, measured $ratio:1 on $background", ratio >= minimum)
     }
 }

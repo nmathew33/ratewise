@@ -1,9 +1,16 @@
 package com.example.ratewise.ui.components
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -17,6 +24,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -52,17 +61,24 @@ fun LabeledSelector(
             wasExpanded = false
         }
     }
+    var focused by remember { mutableStateOf(false) }
+    val colors = MaterialTheme.colorScheme
+    val border = if (focused) BorderStroke(dimensions.focusRing, colors.primary)
+        else BorderStroke(dimensions.boundary, colors.outline)
     Box {
         OutlinedButton(
             onClick = onOpen,
-            modifier = modifier.focusRequester(trigger).focusProperties { canFocus = true }.semantics {
+            shape = RoundedCornerShape(dimensions.controlRadius),
+            border = border,
+            colors = ButtonDefaults.outlinedButtonColors(containerColor = colors.surface, contentColor = colors.primary),
+            modifier = modifier.focusRequester(trigger).focusProperties { canFocus = true }
+                .onFocusChanged { focused = it.isFocused }.semantics {
                 contentDescription = "$label, $value"
                 stateDescription = expansion
             },
             contentPadding = PaddingValues(dimensions.controlInset)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(dimensions.labelGap)) {
-                val colors = MaterialTheme.colorScheme
                 val type = MaterialTheme.typography
                 Text(label, style = type.labelMedium, color = colors.onSurfaceVariant)
                 if (selected == null) {
@@ -72,7 +88,22 @@ fun LabeledSelector(
                     selected.code?.let { Text("($it)", style = type.labelSmall, color = colors.onSurfaceVariant) }
                 }
             }
+            Spacer(Modifier.width(dimensions.inlineGap))
+            Chevron(expanded)
         }
         ChoiceList(choices, selectedId, expanded, onDismiss, onSelect)
+    }
+}
+
+@Composable
+private fun Chevron(expanded: Boolean) {
+    val dimensions = RatewiseTheme.dimensions
+    val accent = MaterialTheme.colorScheme.primary
+    Canvas(Modifier.size(dimensions.indicatorSize)) {
+        val stroke = dimensions.focusRing.toPx()
+        val edge = size.height * if (expanded) 0.65f else 0.35f
+        val corner = Offset(size.width / 2, size.height - edge)
+        drawLine(accent, Offset(size.width * 0.2f, edge), corner, stroke)
+        drawLine(accent, corner, Offset(size.width * 0.8f, edge), stroke)
     }
 }
