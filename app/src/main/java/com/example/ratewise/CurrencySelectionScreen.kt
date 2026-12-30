@@ -28,7 +28,12 @@ fun CurrencySelectionScreen(modifier: Modifier = Modifier) {
                 label = stringResource(if (role == Role.From) R.string.currency_from else R.string.currency_to),
                 prompt = stringResource(R.string.select_currency),
                 choices = Currency.entries.map { currency ->
-                    Choice(currency.name, currency.displayName(), currency.name)
+                    Choice(
+                        id = currency.name,
+                        name = currency.displayName(),
+                        code = currency.name,
+                        available = pair.isAvailable(role, currency)
+                    )
                 },
                 selectedId = (if (role == Role.From) pair.from else pair.to)?.name,
                 expanded = openRole == role,

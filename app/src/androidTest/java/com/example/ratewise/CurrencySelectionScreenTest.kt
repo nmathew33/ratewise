@@ -64,4 +64,25 @@ class CurrencySelectionScreenTest {
         choose("To", euro)
         assertPair(prompt, euro)
     }
+
+    @Test
+    fun dollarChosenForFromIsDisabledInTo() {
+        assertDisabledOpposite("From", "To")
+    }
+
+    @Test
+    fun dollarChosenForToIsDisabledInFrom() {
+        assertDisabledOpposite("To", "From")
+    }
+
+    private fun assertDisabledOpposite(first: String, second: String) {
+        choose(first, dollar)
+        control(second).performClick()
+        option(dollar).assertIsNotEnabled().performTouchInput { click() }
+        option(peso).assertIsEnabled()
+        option(euro).assertIsEnabled()
+        pressBack()
+        compose.onNodeWithContentDescription("$first, $dollar").assertIsDisplayed()
+        compose.onNodeWithContentDescription("$second, $prompt").assertIsDisplayed()
+    }
 }
