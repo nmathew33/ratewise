@@ -89,6 +89,20 @@ For example, with From set to USD, pass USD as unavailable in To. The row uses t
 
 For any shared change, update the affected examples and guidance. Ask a Ratewise project maintainer to review the change and record the decision using the template below.
 
+### Assemble From and To
+
+Use a column inside `RatewiseTheme` with `pageInset` on each side and `groupGap` between the selectors. Pass the same ordered catalog to both. Each role disables the other role's current ID.
+
+| Input | From | To |
+| --- | --- | --- |
+| Label | From | To |
+| Prompt | Select currency | Select currency |
+| Selected ID | USD | Empty |
+| Expanded | False | True |
+| Unavailable IDs | None | USD |
+
+Use the [USD with To open example](../app/src/debug/java/com/example/ratewise/ui/DesignSystemPreviews.kt#L214) to check the result. Choosing EUR closes To and displays Euro (EUR). From still shows US Dollar (USD). Reverse the roles to check that the same component handles either direction. The [currency contract](../specs/001-select-currencies/contracts/currency-selection.md) defines the pair rules.
+
 ## Future amount entry
 
 In the amount-entry phase, users will enter a number on the currency selection screen. The name wraps above the number. Use the physical left for the number and the physical right for the symbol in both reading directions. Keep the number and symbol together in one row below the name.
@@ -137,8 +151,16 @@ This example uses a fictional maintainer and hypothetical results.
 
 ### Verification status
 
-The baseline debug APK built successfully and the JVM suite passed. Device checks require an explicit request and an already connected API 36 or higher device. Both suites must pass before committing.
+| Check | Result |
+| --- | --- |
+| Debug build and JVM tests | Passed with 30 JVM tests. The [contrast tests](../app/src/test/java/com/example/ratewise/ui/ThemeContrastTest.kt) cover 30 foreground and background pairs. Type and dimension tests verify the shared definitions. |
+| Android tests | All 32 tests passed on the connected Pixel 6a emulator, Android 17 (API 37). The [selector tests](../app/src/androidTest/java/com/example/ratewise/ui/SelectorTest.kt) cover both selection orders, keyboard navigation, three dismissal methods, changes to choices and both unavailable-list cases. |
+| SC-001 · Reference | The guide links all five preview groups. The examples compile in both themes. The SC-005 example displayed both role labels and values, disabled USD and selected, focused EUR on the emulator. |
+| SC-002 · Spacing | A single override moved the text in both selectors and their rows from 16 to 20 dp. The labeled value and action gained 4 dp on each side. |
+| SC-003 · Layout and contrast | The 320 dp page gave the trigger and popup 280 dp each. The tests checked 320 and 360 dp pages in both directions, light and dark, at 1× and 2×. Names wrapped, codes stayed on one line and targets met the 48 dp minimum. Pixel samples during presses met 4.5:1 for text and 3:1 for indicators and boundaries. |
+| Future amount entry | The short and wrapped examples place the number and symbol together below the name in both directions. The wrapped example adds one line and retains the symbol's column. |
+| Spoken output | Pending. The emulator had no enabled accessibility service. The automated checks verified the role, value, expansion, selection, unavailable state and status semantics. A screen reader session is needed to confirm speech. |
+| SC-004 · Contributor study | Pending. No participant times or reuse results are available. Record each of five unfamiliar contributors' time, duplicate components and styling exceptions. The target is four within 15 minutes using shared components and tokens. |
+| SC-005 · First-use study | Pending. No first-use responses are available. Show the named SC-005 preview to ten first-time users. Record whether each identifies the source, destination and unavailable option unaided. The target is nine correct responses. |
 
-The [contrast tests](../app/src/test/java/com/example/ratewise/ui/ThemeContrastTest.kt) verified all 30 foreground and background pairs in the light and dark palettes. All 13 JVM tests passed, and both the debug and Android test APKs built successfully.
-
-The [theme switch test](../app/src/androidTest/java/com/example/ratewise/ui/SelectorTest.kt) passed on the API 37 emulator. It verified Ink and Surface after switching from light to dark mode. Both instrumented tests passed. Rendered contrast and press feedback remain to be checked.
+The Android Studio preview panel still needs a visual review of every example. The automated checks exercised the components and selected examples on the emulator. The initial shared rules and reference await a named maintainer review and decision.
