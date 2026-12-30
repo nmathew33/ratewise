@@ -29,20 +29,20 @@ fun CurrencySelectionScreen(modifier: Modifier = Modifier) {
             LabeledSelector(
                 label = stringResource(if (position == Position.First) R.string.currency_from else R.string.currency_to),
                 prompt = stringResource(R.string.select_currency),
-                choices = Currency.entries.map { currency ->
+                choices = currencyNames.map { (currency, name) ->
                     Choice(
-                        id = currency.name,
-                        name = currency.displayName(),
-                        code = currency.name,
+                        id = currency,
+                        name = stringResource(name),
+                        code = currency,
                         available = pair.isAvailable(position, currency)
                     )
                 },
-                selectedId = (if (position == Position.First) pair.first else pair.second)?.name,
+                selectedId = (if (position == Position.First) pair.first else pair.second),
                 expanded = openPosition == position,
                 onOpen = { openPosition = position },
                 onDismiss = { openPosition = null },
                 onSelect = { code ->
-                    pair = pair.select(position, Currency.valueOf(code))
+                    pair = pair.select(position, code)
                     openPosition = null
                 }
             )
@@ -50,16 +50,13 @@ fun CurrencySelectionScreen(modifier: Modifier = Modifier) {
     }
 }
 
-@Composable
-private fun Currency.displayName() = stringResource(
-    when (this) {
-        Currency.USD -> R.string.usd
-        Currency.ARS -> R.string.ars
-        Currency.EUR -> R.string.eur
-    }
+private val currencyNames = mapOf(
+    "USD" to R.string.usd,
+    "ARS" to R.string.ars,
+    "EUR" to R.string.eur
 )
 
 private val pairSaver = listSaver<CurrencyPair, String?>(
-    save = { listOf(it.first?.name, it.second?.name) },
-    restore = { CurrencyPair.restore(it[0], it[1]) }
+    save = { listOf(it.first, it.second) },
+    restore = { CurrencyPair.restore(it[0], it[1], currencyNames.keys) }
 )
