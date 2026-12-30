@@ -23,10 +23,27 @@ import androidx.test.espresso.Espresso.pressBack
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import org.junit.Assert.assertTrue
 import org.junit.Rule
+import org.junit.rules.ExternalResource
+import com.example.ratewise.rates.Currency
+import com.example.ratewise.rates.FixedSource
 import org.junit.Test
 
 class CurrencySelectionScreenTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val fixture = object : ExternalResource() {
+        override fun before() {
+            MainActivity.sourceFactory = {
+                FixedSource(
+                    "test", listOf(Currency("USD", "US Dollar"), Currency("EUR", "Euro"), Currency("ARS", "Argentine Peso")),
+                    mapOf("ARS" to 1000.toBigDecimal(), "EUR" to "0.80".toBigDecimal())
+                )
+            }
+        }
+
+        override fun after() { MainActivity.sourceFactory = null }
+    }
+
+    @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>()
 
     @Test
@@ -41,15 +58,65 @@ class CurrencySelectionScreenTest {
     @Test
     fun amountsFocusIndependentlyAndOnlySelectorsOpenMenus() {
         for (field in listOf("First", "Second")) {
-            compose.onNodeWithContentDescription("$field amount").performClick().assertIsFocused()
+            compose.onNodeWithContentDescription("$field amount").performScrollTo().performClick()
+            compose.waitUntil(3000) {
+                compose.onAllNodes(hasContentDescription("$field amount") and isFocused()).fetchSemanticsNodes().size == 1
+            }
             compose.onNode(isPopup()).assertDoesNotExist()
             control(field).performClick()
             option(dollar).performClick()
-            control(field).assertIsFocused()
+            awaitTrigger(field)
             compose.onNodeWithContentDescription("$field amount, USD").assertExists()
             compose.onNodeWithText("$").assertExists()
-            if (field == "First") choose(field, euro)
+            if (field == "First") {
+                choose(field, euro)
+                awaitTrigger(field)
+            }
         }
+    }
+
+    private fun SemanticsNodeInteraction.assertAmount(value: String) = assert(
+        SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.EditableText,
+            androidx.compose.ui.text.AnnotatedString(value))
+    )
+
+    @OptIn(ExperimentalTestApi::class)
+    private fun awaitTrigger(field: String) {
+        compose.waitUntilDoesNotExist(isPopup(), timeoutMillis = 5000)
+        compose.waitUntilAtLeastOneExists(isFocused() and hasContentDescription("$field, ", substring = true), timeoutMillis = 5000)
+    }
+
+    private fun amount(field: String) = compose.onNode(
+        hasContentDescription("$field amount", substring = true) and hasSetTextAction()
+    )
+
+    @Test
+    fun editingEitherSideUpdatesOnlyTheOtherAndRecreationIgnoresFocus() {
+        choose("First", euro)
+        choose("Second", peso)
+        val first = amount("First")
+        val second = amount("Second")
+        first.performTextReplacement("10.00")
+        second.assertAmount("12500.00")
+        first.performTextInputSelection(androidx.compose.ui.text.TextRange(1))
+        first.performTextInput("0")
+        second.assertAmount("125000.00")
+        first.assert(SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.TextSelectionRange,
+            androidx.compose.ui.text.TextRange(2)))
+        first.performTextReplacement("10.00")
+        second.performClick()
+        compose.activityRule.scenario.recreate()
+        first.assertAmount("10.00")
+        second.performTextReplacement("5000")
+        first.assertAmount("4.00")
+        first.performClick()
+        compose.activityRule.scenario.recreate()
+        second.assertAmount("5000")
+        first.assertAmount("4.00")
+        second.performTextReplacement("1")
+        first.assertAmount("0.00")
+        first.performTextClearance()
+        second.assertAmount("")
     }
 
     private val dollar = "US Dollar (USD)"
@@ -249,6 +316,45 @@ class CurrencySelectionScreenTest {
 class CurrencySelectionLayoutTest {
     @get:Rule
     val compose = createComposeRule()
+    @Test
+    fun typingAndPasteShowAccessibleLimitsAndRecoverInEitherLocale() {
+        val locale = mutableStateOf(Locale.US)
+        compose.setContent {
+            val model = androidx.compose.runtime.remember(locale.value) {
+                val source = sampleSource().apply { values = mapOf("EUR" to "0.8".toBigDecimal()) }
+                ConversionViewModel(androidx.lifecycle.SavedStateHandle(),
+                    com.example.ratewise.rates.RateRepository(source), locale.value).apply {
+                    select(Position.First, "USD")
+                    select(Position.Second, "EUR")
+                }
+            }
+            RatewiseTheme { CurrencySelectionScreen(model = model) }
+        }
+        for (language in listOf(Locale.US, Locale.GERMANY)) {
+            compose.runOnIdle { locale.value = language }
+            val separator = if (language == Locale.US) "." else ","
+            val valid = "123456789012345${separator}12345678"
+            for (field in listOf("First", "Second")) {
+                fun amount(label: String) = compose.onNode(hasContentDescription("$label amount", substring = true))
+                val input = amount(field)
+                val other = amount(if (field == "First") "Second" else "First")
+                input.performTextReplacement(valid)
+                input.performTextInputSelection(androidx.compose.ui.text.TextRange(valid.length))
+                input.performTextInput("0")
+                input.assertTextContains(valid + "0").assert(hasError("Use at most 8 fractional digits"))
+                other.assertTextContains("")
+                input.performTextReplacement("0$valid")
+                input.assertTextContains("0$valid").assert(hasError("Use at most 15 integer digits"))
+                other.assertTextContains("")
+                input.performTextReplacement("10")
+                other.assertTextContains(if (field == "First") "8${separator}00" else "12${separator}50")
+            }
+        }
+    }
+
+    private fun hasError(message: String) = SemanticsMatcher.expectValue(
+        androidx.compose.ui.semantics.SemanticsProperties.Error, message
+    )
 
     @Test
     fun narrowSelectorsAndMenusKeepNamesAndCodesReadable() {

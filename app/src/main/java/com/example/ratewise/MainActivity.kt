@@ -1,6 +1,12 @@
 package com.example.ratewise
 
 import android.os.Bundle
+import androidx.activity.viewModels
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.ratewise.rates.RateRepository
+import java.util.Locale
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -13,13 +19,26 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.example.ratewise.ui.theme.RatewiseTheme
 
 class MainActivity : ComponentActivity() {
+    companion object {
+        internal var sourceFactory: (() -> com.example.ratewise.rates.CurrencySource)? = null
+    }
+    private val model by viewModels<ConversionViewModel> {
+        viewModelFactory {
+            initializer {
+                ConversionViewModel(
+                    createSavedStateHandle(), RateRepository(sourceFactory?.invoke() ?: sampleSource()), Locale.getDefault()
+                )
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             RatewiseTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    CurrencySelectionScreen(Modifier.padding(innerPadding))
+                    CurrencySelectionScreen(Modifier.padding(innerPadding), model)
                 }
             }
         }

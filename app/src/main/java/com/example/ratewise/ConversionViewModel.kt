@@ -65,7 +65,8 @@ class ConversionViewModel(
         if (pending.status != Status.Loading) return
         viewModelScope.launch {
             val rates = repository.rates(setOfNotNull(edit.pair.first, edit.pair.second))
-            val result = edit.calculate(locale, rates) { 2 }
+            val calculated = edit.calculate(locale, rates) { 2 }
+            val result = if (calculated.status == Status.Loading) calculated.copy(status = Status.Unavailable) else calculated
             current.value = current.value.copy(conversion = result)
         }
     }

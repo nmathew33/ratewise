@@ -30,6 +30,7 @@ internal fun CurrencyAmountField(
     onDismiss: () -> Unit,
     onSelect: (String) -> Unit,
     amount: String,
+    validation: String?,
     onEdit: (String) -> Unit
 ) {
     val d = RatewiseTheme.dimensions
@@ -75,7 +76,10 @@ internal fun CurrencyAmountField(
                 textStyle = MaterialTheme.typography.titleLarge.copy(color = colors.onSurface),
                 modifier = Modifier.fillMaxWidth().heightIn(min = d.minimumTarget)
                     .then(ring(editing)).onFocusChanged { editing = it.isFocused }
-                    .semantics { contentDescription = amountLabel },
+                    .semantics {
+                        contentDescription = amountLabel
+                        if (validation != null) error(validation)
+                    },
                 decorationBox = { input ->
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = d.controlInset),

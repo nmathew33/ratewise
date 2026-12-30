@@ -12,4 +12,8 @@
     <string name="second_currency">Second</string>
     <string name="amount_label">%1$s amount</string>
     <string name="selected_amount_label">%1$s amount, %2$s</string>
+    <string name="integer_limit">Use at most 15 integer digits</string>
+    <string name="fraction_limit">Use at most 8 fractional digits</string>
+    <string name="invalid_amount">Enter a nonnegative decimal without grouping</string>
+    <string name="rates_unavailable">Rates unavailable</string>
 </resources>
