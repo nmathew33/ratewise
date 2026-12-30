@@ -1,6 +1,8 @@
 package com.example.ratewise
 
 import androidx.compose.foundation.layout.width
+import com.example.ratewise.ui.components.Choice
+import java.util.Locale
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
@@ -28,18 +30,32 @@ class CurrencySelectionScreenTest {
     val compose = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun freshLaunchShowsEmptyFromAboveEmptyTo() {
-        val from = compose.onNodeWithContentDescription("From, Select currency")
+    fun freshLaunchShowsEmptyFirstAboveEmptySecond() {
+        val from = compose.onNodeWithContentDescription("First, Select currency")
             .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        val to = compose.onNodeWithContentDescription("To, Select currency")
+        val to = compose.onNodeWithContentDescription("Second, Select currency")
             .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        assertTrue("Expected From ($from) above To ($to)", from.bottom <= to.top)
+        assertTrue("Expected First ($from) above Second ($to)", from.bottom <= to.top)
+    }
+
+    @Test
+    fun amountsFocusIndependentlyAndOnlySelectorsOpenMenus() {
+        for (field in listOf("First", "Second")) {
+            compose.onNodeWithContentDescription("$field amount").performClick().assertIsFocused()
+            compose.onNode(isPopup()).assertDoesNotExist()
+            control(field).performClick()
+            option(dollar).performClick()
+            control(field).assertIsFocused()
+            compose.onNodeWithContentDescription("$field amount, USD").assertExists()
+            compose.onNodeWithText("$").assertExists()
+            if (field == "First") choose(field, euro)
+        }
     }
 
     private val dollar = "US Dollar (USD)"
     private val peso = "Argentine Peso (ARS)"
     private val euro = "Euro (EUR)"
-    private val catalog = listOf(dollar, peso, euro)
+    private val catalog = listOf(peso, euro, dollar)
     private val prompt = "Select currency"
 
     private fun control(role: String) = compose.onNode(hasContentDescription("$role, ", substring = true))
@@ -48,8 +64,17 @@ class CurrencySelectionScreenTest {
         compose.onNode(hasAnyAncestor(isPopup()) and hasContentDescription(value))
 
     @Test
+    fun accentedNamesUseLocaleOrderAndTiesUseCodeEvenWhenDisabled() {
+        val choices = listOf(Choice("ZZZ", "Euro"), Choice("USD", "Dollar"),
+            Choice("AAA", "Euro", available = false), Choice("ARS", "Árgentine Peso"))
+        val sorted = sortedChoices(choices, Locale.US)
+        assertEquals(listOf("ARS", "USD", "AAA", "ZZZ"), sorted.map { it.id })
+        assertEquals(false, sorted[2].available)
+    }
+
+    @Test
     fun eachMenuShowsOneOrderedCatalog() {
-        for (role in listOf("From", "To")) {
+        for (role in listOf("First", "Second")) {
             control(role).performClick()
             compose.onAllNodes(isPopup()).assertCountEquals(1)
             val tops = catalog.map { option(it).assertIsDisplayed().fetchSemanticsNode().boundsInRoot.top }
@@ -65,30 +90,30 @@ class CurrencySelectionScreenTest {
 
     private fun assertPair(from: String, to: String) {
         compose.onNode(isPopup()).assertDoesNotExist()
-        compose.onNodeWithContentDescription("From, $from").assertIsDisplayed()
-        compose.onNodeWithContentDescription("To, $to").assertIsDisplayed()
+        compose.onNodeWithContentDescription("First, $from").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Second, $to").assertIsDisplayed()
     }
 
     @Test
-    fun choosingFromClosesMenuAndLeavesToEmpty() {
-        choose("From", dollar)
+    fun choosingFirstClosesMenuAndLeavesSecondEmpty() {
+        choose("First", dollar)
         assertPair(dollar, prompt)
     }
 
     @Test
-    fun choosingToClosesMenuAndLeavesFromEmpty() {
-        choose("To", euro)
+    fun choosingSecondClosesMenuAndLeavesFirstEmpty() {
+        choose("Second", euro)
         assertPair(prompt, euro)
     }
 
     @Test
-    fun dollarChosenForFromIsDisabledInTo() {
-        assertDisabledOpposite("From", "To")
+    fun dollarChosenForFirstIsDisabledInSecond() {
+        assertDisabledOpposite("First", "Second")
     }
 
     @Test
-    fun dollarChosenForToIsDisabledInFrom() {
-        assertDisabledOpposite("To", "From")
+    fun dollarChosenForSecondIsDisabledInFirst() {
+        assertDisabledOpposite("Second", "First")
     }
 
     private fun assertDisabledOpposite(first: String, second: String) {
@@ -108,52 +133,52 @@ class CurrencySelectionScreenTest {
         compose.onNodeWithContentDescription("$second, $prompt").assertIsDisplayed()
         for (other in catalog - initial) {
             choose(second, other)
-            if (first == "From") assertPair(initial, other) else assertPair(other, initial)
+            if (first == "First") assertPair(initial, other) else assertPair(other, initial)
         }
     }
 
     @Test
-    fun dollarFirstForFromAllowsBothOtherCurrencies() {
-        checkPairs("From", "To", dollar)
+    fun dollarFirstForFirstAllowsBothOtherCurrencies() {
+        checkPairs("First", "Second", dollar)
     }
 
     @Test
-    fun pesoFirstForFromAllowsBothOtherCurrencies() {
-        checkPairs("From", "To", peso)
+    fun pesoFirstForFirstAllowsBothOtherCurrencies() {
+        checkPairs("First", "Second", peso)
     }
 
     @Test
-    fun euroFirstForFromAllowsBothOtherCurrencies() {
-        checkPairs("From", "To", euro)
+    fun euroFirstForFirstAllowsBothOtherCurrencies() {
+        checkPairs("First", "Second", euro)
     }
 
     @Test
-    fun dollarFirstForToAllowsBothOtherCurrencies() {
-        checkPairs("To", "From", dollar)
+    fun dollarFirstForSecondAllowsBothOtherCurrencies() {
+        checkPairs("Second", "First", dollar)
     }
 
     @Test
-    fun pesoFirstForToAllowsBothOtherCurrencies() {
-        checkPairs("To", "From", peso)
+    fun pesoFirstForSecondAllowsBothOtherCurrencies() {
+        checkPairs("Second", "First", peso)
     }
 
     @Test
-    fun euroFirstForToAllowsBothOtherCurrencies() {
-        checkPairs("To", "From", euro)
+    fun euroFirstForSecondAllowsBothOtherCurrencies() {
+        checkPairs("Second", "First", euro)
     }
 
     @Test
     fun changingEachRoleReleasesItsPreviousCurrency() {
-        choose("From", dollar)
-        choose("To", peso)
+        choose("First", dollar)
+        choose("Second", peso)
         assertPair(dollar, peso)
-        choose("To", euro)
+        choose("Second", euro)
         assertPair(dollar, euro)
-        control("From").performClick()
+        control("First").performClick()
         option(euro).assertIsNotEnabled()
         option(peso).assertIsEnabled().performClick()
         assertPair(peso, euro)
-        control("To").performClick()
+        control("Second").performClick()
         option(peso).assertIsNotEnabled()
         option(dollar).assertIsEnabled()
         pressBack()
@@ -162,24 +187,24 @@ class CurrencySelectionScreenTest {
 
     @Test
     fun reselectingEitherCurrencyClosesTheMenuWithoutChangingThePair() {
-        choose("From", dollar)
-        choose("To", peso)
-        choose("To", peso)
+        choose("First", dollar)
+        choose("Second", peso)
+        choose("Second", peso)
         assertPair(dollar, peso)
-        choose("From", dollar)
+        choose("First", dollar)
         assertPair(dollar, peso)
     }
 
     @Test
     fun backAndOutsideTapsPreserveEmptyAndCompletePairs() {
         checkDismissals(prompt, prompt)
-        choose("From", dollar)
-        choose("To", peso)
+        choose("First", dollar)
+        choose("Second", peso)
         checkDismissals(dollar, peso)
     }
 
     private fun checkDismissals(from: String, to: String) {
-        for (role in listOf("From", "To")) {
+        for (role in listOf("First", "Second")) {
             control(role).performClick()
             compose.onNode(isPopup()).assertExists()
             pressBack()
@@ -197,24 +222,24 @@ class CurrencySelectionScreenTest {
     }
 
     @Test
-    fun recreationPreservesToWhenFromIsEmpty() {
-        choose("To", euro)
+    fun recreationPreservesSecondWhenFirstIsEmpty() {
+        choose("Second", euro)
         compose.activityRule.scenario.recreate()
         assertPair(prompt, euro)
     }
 
     @Test
     fun recreationRetainsBothCurrenciesInTheirOriginalRoles() {
-        choose("From", dollar)
-        choose("To", peso)
+        choose("First", dollar)
+        choose("Second", peso)
         compose.activityRule.scenario.recreate()
         assertPair(dollar, peso)
     }
 
     @Test
-    fun recreationClosesTheMenuAndPreservesFrom() {
-        choose("From", dollar)
-        control("To").performClick()
+    fun recreationClosesTheMenuAndPreservesFirst() {
+        choose("First", dollar)
+        control("Second").performClick()
         compose.onNode(isPopup()).assertExists()
         compose.activityRule.scenario.recreate()
         assertPair(dollar, prompt)
@@ -240,8 +265,8 @@ class CurrencySelectionLayoutTest {
                 }
             }
         }
-        val from = hasContentDescription("From, ", substring = true)
-        val to = hasContentDescription("To, ", substring = true)
+        val from = hasContentDescription("First, ", substring = true)
+        val to = hasContentDescription("Second, ", substring = true)
         compose.onNode(from).performClick()
         row("Argentine Peso (ARS)").performClick()
         compose.onNode(to).performClick()
@@ -254,8 +279,8 @@ class CurrencySelectionLayoutTest {
                         direction.value = layout
                         scale.value = font
                     }
-                    checkTarget(from, "Argentine Peso", "(ARS)", "From")
-                    checkTarget(to, "US Dollar", "(USD)", "To")
+                    checkTarget(from, "Argentine Peso", "(ARS)", "First")
+                    checkTarget(to, "US Dollar", "(USD)", "Second")
                     compose.onNode(from).performClick()
                     for ((name, code) in listOf("US Dollar" to "(USD)", "Argentine Peso" to "(ARS)", "Euro" to "(EUR)")) {
                         val label = "$name $code"

@@ -147,7 +147,7 @@ internal fun SelectorButton(
 }
 
 @Composable
-private fun Chevron(expanded: Boolean) {
+internal fun Chevron(expanded: Boolean) {
     val dimensions = RatewiseTheme.dimensions
     val accent = MaterialTheme.colorScheme.primary
     Canvas(Modifier.size(dimensions.indicatorSize)) {

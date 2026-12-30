@@ -5,9 +5,11 @@
     <string name="selector_collapsed">Collapsed</string>
     <string name="choice_unavailable">Unavailable</string>
     <string name="no_currencies_available">No currencies available</string>
-    <string name="currency_from">From</string>
-    <string name="currency_to">To</string>
     <string name="usd">US Dollar</string>
     <string name="ars">Argentine Peso</string>
     <string name="eur">Euro</string>
+    <string name="first_currency">First</string>
+    <string name="second_currency">Second</string>
+    <string name="amount_label">%1$s amount</string>
+    <string name="selected_amount_label">%1$s amount, %2$s</string>
 </resources>
