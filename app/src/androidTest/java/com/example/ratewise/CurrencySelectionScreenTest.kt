@@ -1,6 +1,7 @@
 package com.example.ratewise
 
 import androidx.compose.ui.test.*
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.espresso.Espresso.pressBack
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import org.junit.Assert.assertTrue
@@ -152,5 +153,31 @@ class CurrencySelectionScreenTest {
         assertPair(dollar, peso)
         choose("From", dollar)
         assertPair(dollar, peso)
+    }
+
+    @Test
+    fun backAndOutsideTapsPreserveEmptyAndCompletePairs() {
+        checkDismissals(prompt, prompt)
+        choose("From", dollar)
+        choose("To", peso)
+        checkDismissals(dollar, peso)
+    }
+
+    private fun checkDismissals(from: String, to: String) {
+        for (role in listOf("From", "To")) {
+            control(role).performClick()
+            compose.onNode(isPopup()).assertExists()
+            pressBack()
+            assertPair(from, to)
+            control(role).performClick()
+            compose.onNode(isPopup()).assertExists()
+            val device = InstrumentationRegistry.getInstrumentation()
+            val screen = device.targetContext.resources.displayMetrics
+            val tap = "input tap ${screen.widthPixels / 2} ${screen.heightPixels * 4 / 5}"
+            device.uiAutomation.executeShellCommand(tap).use {
+                android.os.ParcelFileDescriptor.AutoCloseInputStream(it).use { stream -> stream.readBytes() }
+            }
+            assertPair(from, to)
+        }
     }
 }
