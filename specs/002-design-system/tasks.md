@@ -16,15 +16,15 @@
 **Purpose**: Establish the review and test prerequisites for the existing Android project.
 
 - [X] T001 [P] Review specs/002-design-system/checklists/design-system.md with the reviewer. Resolve open items CHK020, CHK021, CHK023–CHK026, CHK028 and CHK029 against the specification and contracts. Leave marker decisions to the reviewer.
-- [ ] T002 [P] Check app/build.gradle.kts against AGENTS.md and run the baseline debug build and JVM suite with ./gradlew :app:assembleDebug and ./gradlew test. Record any failures before changing code.
-- [ ] T003 Check the test dependencies in app/build.gradle.kts and the device prerequisites in AGENTS.md and specs/002-design-system/quickstart.md. Record any blocker. Run instrumented tests only on explicit user request with an already connected API 36+ device or emulator. Leave emulator control to the user.
+- [X] T002 [P] Check app/build.gradle.kts against AGENTS.md and run the baseline debug build and JVM suite with ./gradlew :app:assembleDebug and ./gradlew test. Record any failures before changing code.
+- [X] T003 Check the test dependencies in app/build.gradle.kts and the device prerequisites in AGENTS.md and specs/002-design-system/quickstart.md. Record any blocker. Run instrumented tests only on explicit user request with an already connected API 36+ device or emulator. Leave emulator control to the user.
 
 ## Phase 2: Foundational prerequisites
 
 **Purpose**: Establish a single source of design values and the review record used by all stories.
 
-- [ ] T004 Set up the reference index and change record in docs/design-system.md. Link both contracts and use specs/002-design-system/data-model.md — Change record.reason, Change record.consumers, Change record.verification evidence, Change record.migration guidance, Change record.maintainer name, Change record.decision and Change record.unmet need for exceptions.
-- [ ] T005 Map app/src/main/java/com/example/ratewise/ui/theme/Theme.kt to specs/002-design-system/contracts/foundations.md using the theme decision in specs/002-design-system/research.md. Identify any prerequisite refactoring. Verify and commit it separately under the constitution before changing behavior.
+- [X] T004 Set up the reference index and change record in docs/design-system.md. Link both contracts and use specs/002-design-system/data-model.md — Change record.reason, Change record.consumers, Change record.verification evidence, Change record.migration guidance, Change record.maintainer name, Change record.decision and Change record.unmet need for exceptions.
+- [X] T005 Map app/src/main/java/com/example/ratewise/ui/theme/Theme.kt to specs/002-design-system/contracts/foundations.md using the theme decision in specs/002-design-system/research.md. Identify any prerequisite refactoring. Verify and commit it separately under the constitution before changing behavior.
 
 **Checkpoint**: The baseline and review decisions are available. Defer dependent checks when authorization or a required decision is missing.
 
@@ -36,11 +36,11 @@
 
 ### Contrast contract and theme
 
-- [ ] T006 [P] [US1] Write the first contract test in app/src/test/java/com/example/ratewise/ui/ThemeContrastTest.kt for light Ink on Surface using specs/002-design-system/contracts/foundations.md. Report the role, theme, expected threshold and actual contrast ratio. Run this case first and confirm the intended failure before T008.
-- [ ] T007 [P] [US1] Prepare the system theme switch test in app/src/androidTest/java/com/example/ratewise/ui/SelectorTest.kt against specs/002-design-system/contracts/foundations.md. Check that light and dark modes use the documented colors even with a custom wallpaper. Run this case in T010.
-- [ ] T008 [US1] Define Ink and Surface in app/src/main/java/com/example/ratewise/ui/theme/Color.kt and expose them through app/src/main/java/com/example/ratewise/ui/theme/Theme.kt using specs/002-design-system/data-model.md — Design token.name, Design token.purpose and Design token.value. Rerun T006.
-- [ ] T009 [US1] Extend app/src/test/java/com/example/ratewise/ui/ThemeContrastTest.kt to the 30 foreground and background pairs in specs/002-design-system/contracts/foundations.md, including Disabled. Add the needed light and dark roles in app/src/main/java/com/example/ratewise/ui/theme/Color.kt one failing case at a time. Check 4.5:1 for text and 3:1 for boundaries and focus indicators.
-- [ ] T010 [US1] Run the theme switch test in app/src/androidTest/java/com/example/ratewise/ui/SelectorTest.kt from T007. Confirm the failure, then apply the explicit schemes in app/src/main/java/com/example/ratewise/ui/theme/Theme.kt while respecting system dark mode. Rerun the test and confirm both suites pass before the typography work.
+- [X] T006 [P] [US1] Write the first contract test in app/src/test/java/com/example/ratewise/ui/ThemeContrastTest.kt for light Ink on Surface using specs/002-design-system/contracts/foundations.md. Report the role, theme, expected threshold and actual contrast ratio. Run this case first and confirm the intended failure before T008.
+- [X] T007 [P] [US1] Prepare the system theme switch test in app/src/androidTest/java/com/example/ratewise/ui/SelectorTest.kt against specs/002-design-system/contracts/foundations.md. Check that light and dark modes use the documented colors even with a custom wallpaper. Run this case in T010.
+- [X] T008 [US1] Define Ink and Surface in app/src/main/java/com/example/ratewise/ui/theme/Color.kt and expose them through app/src/main/java/com/example/ratewise/ui/theme/Theme.kt using specs/002-design-system/data-model.md — Design token.name, Design token.purpose and Design token.value. Rerun T006.
+- [X] T009 [US1] Extend app/src/test/java/com/example/ratewise/ui/ThemeContrastTest.kt to the 30 foreground and background pairs in specs/002-design-system/contracts/foundations.md, including Disabled. Add the needed light and dark roles in app/src/main/java/com/example/ratewise/ui/theme/Color.kt one failing case at a time. Check 4.5:1 for text and 3:1 for boundaries and focus indicators.
+- [X] T010 [US1] Run the theme switch test in app/src/androidTest/java/com/example/ratewise/ui/SelectorTest.kt from T007. Confirm the failure, then apply the explicit schemes in app/src/main/java/com/example/ratewise/ui/theme/Theme.kt while respecting system dark mode. Rerun the test and confirm both suites pass before the typography work.
 
 ### Typography
 
