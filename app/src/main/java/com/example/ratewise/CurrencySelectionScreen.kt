@@ -47,7 +47,7 @@ fun CurrencySelectionScreen(
         null -> null
     }
     val dimensions = RatewiseTheme.dimensions
-    val locale = Locale.getDefault()
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     val localized = remember(state.currencies, locale) {
         state.currencies.mapValues { it.value.localized(locale) }
     }

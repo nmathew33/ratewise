@@ -25,6 +25,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.rules.ExternalResource
 import com.example.ratewise.rates.Currency
+import com.example.ratewise.rates.*
 import com.example.ratewise.rates.localized
 import com.example.ratewise.rates.parseCatalog
 import com.example.ratewise.rates.FixedSource
@@ -318,6 +319,54 @@ class CurrencySelectionScreenTest {
 class CurrencySelectionLayoutTest {
     @get:Rule
     val compose = createComposeRule()
+    @Test
+    fun delayedOfflineRestoreKeepsLowerTextAndReordersBothMenusOnLocaleChange() {
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val catalog = com.example.ratewise.rates.fixture("currencies").use { parseCatalog(it) }
+        val source = FixedSource("offline", emptyList(), emptyMap())
+        val now = java.time.Instant.EPOCH
+        val clock = java.time.Clock.fixed(now, java.time.ZoneOffset.UTC)
+        val store = object : RateStore {
+            override suspend fun read(id: String): Snapshot {
+                gate.await()
+                return Snapshot(Catalog(id, catalog, now), mapOf(
+                    "EUR" to Rate(id, "EUR", "0.80".toBigDecimal(), now),
+                    "ARS" to Rate(id, "ARS", 1000.toBigDecimal(), now)
+                ))
+            }
+            override suspend fun write(id: String, snapshot: Snapshot) = error("Read only")
+        }
+        val locale = mutableStateOf(Locale.US)
+        compose.setContent {
+            val model = androidx.compose.runtime.remember {
+                val saved = androidx.lifecycle.SavedStateHandle(mapOf("editor" to arrayListOf("EUR", "ARS", "Second", "5000")))
+                ConversionViewModel(saved, RateRepository(source, clock, store), Locale.US)
+            }
+            val config = android.content.res.Configuration(androidx.compose.ui.platform.LocalConfiguration.current)
+            config.setLocale(locale.value)
+            CompositionLocalProvider(androidx.compose.ui.platform.LocalConfiguration provides config) {
+                RatewiseTheme { CurrencySelectionScreen(model = model) }
+            }
+        }
+        compose.onNodeWithContentDescription("Second amount").assertTextContains("5000")
+        compose.runOnIdle { gate.complete(Unit) }
+        compose.onNodeWithContentDescription("First amount, EUR").assertTextContains("4.00")
+        for (language in listOf(Locale.US, Locale.GERMANY)) {
+            compose.runOnIdle { locale.value = language }
+            val expected = catalog.values.map { it.localized(language) }
+                .sortedWith(compareBy<Currency, String>(java.text.Collator.getInstance(language)) { it.name }.thenBy { it.code })
+                .map { "${it.name} (${it.code})" }
+            for (field in listOf("First", "Second")) {
+                compose.onNode(hasContentDescription("$field, ", substring = true)).performClick()
+                val rows = compose.onAllNodes(hasAnyAncestor(isPopup()) and hasClickAction()).fetchSemanticsNodes()
+                assertEquals(expected, rows.map { it.config[androidx.compose.ui.semantics.SemanticsProperties.ContentDescription].first() })
+                row(expected.single { it.endsWith(if (field == "First") "(ARS)" else "(EUR)") }).assertIsNotEnabled()
+                pressBack()
+            }
+        }
+        assertEquals(0, source.catalogCalls)
+        assertEquals(0, source.requests.size)
+    }
     @OptIn(ExperimentalTestApi::class)
     @Test
     fun fullCatalogIsLocalizedAndKeyboardCanReachTheLastRowInBothMenus() {
