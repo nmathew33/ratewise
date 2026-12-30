@@ -15,11 +15,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.ratewise.R
+import com.example.ratewise.ui.components.LabeledSelector
 import com.example.ratewise.ui.theme.Dimensions
 import com.example.ratewise.ui.theme.RatewiseTheme
 import org.junit.Assert.assertEquals
@@ -94,5 +98,24 @@ class SelectorTest {
         val inner = compose.onNodeWithTag("${tag}Text", useUnmergedTree = true).getUnclippedBoundsInRoot()
         assertEquals("$tag left inset", expected.value, (inner.left - outer.left).value, 0.5f)
         assertEquals("$tag right inset", expected.value, (outer.right - inner.right).value, 0.5f)
+    }
+
+    @Test
+    fun emptyToAnnouncesRoleAndPromptTogether() {
+        compose.setContent {
+            RatewiseTheme {
+                LabeledSelector(
+                    label = "To",
+                    prompt = stringResource(R.string.select_currency),
+                    choices = emptyList(),
+                    selectedId = null,
+                    expanded = false,
+                    onOpen = {},
+                    onDismiss = {},
+                    onSelect = {}
+                )
+            }
+        }
+        compose.onNodeWithContentDescription("To, Select currency").assertExists()
     }
 }
