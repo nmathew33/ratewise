@@ -25,14 +25,23 @@ fun LabeledSelector(
     modifier: Modifier = Modifier
 ) {
     val dimensions = RatewiseTheme.dimensions
+    val selected = choices.firstOrNull { it.id == selectedId }
+    val value = selected?.displayLabel ?: prompt
     OutlinedButton(
         onClick = onOpen,
-        modifier = modifier.semantics { contentDescription = "$label, $prompt" },
+        modifier = modifier.semantics { contentDescription = "$label, $value" },
         contentPadding = PaddingValues(dimensions.controlInset)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(dimensions.labelGap)) {
-            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(prompt, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val colors = MaterialTheme.colorScheme
+            val type = MaterialTheme.typography
+            Text(label, style = type.labelMedium, color = colors.onSurfaceVariant)
+            if (selected == null) {
+                Text(prompt, style = type.bodySmall, color = colors.onSurfaceVariant)
+            } else {
+                Text(selected.name, style = type.bodyLarge, color = colors.onSurface)
+                selected.code?.let { Text("($it)", style = type.labelSmall, color = colors.onSurfaceVariant) }
+            }
         }
     }
 }

@@ -1,6 +1,7 @@
 package com.example.ratewise.ui
 
 import android.content.res.Configuration
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -8,21 +9,28 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.ratewise.R
+import com.example.ratewise.ui.components.Choice
 import com.example.ratewise.ui.components.LabeledSelector
 import com.example.ratewise.ui.theme.Dimensions
 import com.example.ratewise.ui.theme.RatewiseTheme
@@ -117,5 +125,65 @@ class SelectorTest {
             }
         }
         compose.onNodeWithContentDescription("To, Select currency").assertExists()
+    }
+
+    @Test
+    fun populatedFromDisplaysAndAnnouncesTheChoiceResolvedById() {
+        compose.setContent { CurrencyPair() }
+        compose.onNodeWithContentDescription("From, US Dollar (USD)").assertExists()
+        compose.onNodeWithText("US Dollar", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("(USD)", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithContentDescription("To, Select currency").assertExists()
+    }
+
+    @Composable
+    private fun CurrencyPair(
+        from: String? = "USD",
+        to: String? = null,
+        choices: List<Choice> = listOf(
+            Choice("USD", "US Dollar", "USD"),
+            Choice("ARS", "Argentine Peso", "ARS"),
+            Choice("EUR", "Euro", "EUR")
+        ),
+        onSelect: (String) -> Unit = {}
+    ) {
+        var source by remember { mutableStateOf(from) }
+        var destination by remember { mutableStateOf(to) }
+        var openRole by remember { mutableStateOf<String?>(null) }
+        RatewiseTheme {
+            Column(
+                Modifier.padding(horizontal = RatewiseTheme.dimensions.pageInset),
+                verticalArrangement = Arrangement.spacedBy(RatewiseTheme.dimensions.groupGap)
+            ) {
+                for (label in listOf("From", "To")) {
+                    val isSource = label == "From"
+                    val opposite = if (isSource) destination else source
+                    LabeledSelector(
+                        label = label,
+                        prompt = stringResource(R.string.select_currency),
+                        choices = choices.map { it.copy(available = it.available && it.id != opposite) },
+                        selectedId = if (isSource) source else destination,
+                        expanded = openRole == label,
+                        onOpen = { openRole = label },
+                        onDismiss = { openRole = null },
+                        onSelect = { id ->
+                            if (isSource) source = id else destination = id
+                            openRole = null
+                            onSelect(id)
+                        },
+                        modifier = Modifier.testTag(label)
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun populatedToKeepsFromEmptyAndAnnouncesTheDestination() {
+        compose.setContent { CurrencyPair(from = null, to = "EUR") }
+        compose.onNodeWithContentDescription("From, Select currency").assertExists()
+        compose.onNodeWithContentDescription("To, Euro (EUR)").assertExists()
+        compose.onNodeWithText("Euro", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("(EUR)", useUnmergedTree = true).assertIsDisplayed()
     }
 }
