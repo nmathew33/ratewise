@@ -18,4 +18,5 @@
     <string name="rates_unavailable">Rates unavailable</string>
     <string name="loading_rates">Loading rates</string>
     <string name="retry">Retry</string>
+    <string name="currencies_unavailable">Currencies unavailable</string>
 </resources>

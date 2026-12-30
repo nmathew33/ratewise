@@ -510,6 +510,7 @@ class CurrencySelectionLayoutTest {
         val first = compose.onNode(hasContentDescription("First amount", substring = true))
         val second = compose.onNode(hasContentDescription("Second amount", substring = true))
         first.performTextReplacement("20")
+        compose.onNodeWithText("Currencies unavailable").assertIsDisplayed()
         compose.runOnIdle { source.beforeCatalog = {} }
         compose.onNodeWithText("Retry").performClick()
         compose.runOnIdle {

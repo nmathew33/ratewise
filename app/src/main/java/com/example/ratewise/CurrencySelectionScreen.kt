@@ -85,7 +85,8 @@ fun CurrencySelectionScreen(
             state.loadingCatalog || edit.status == Status.Loading ->
                 Text(stringResource(R.string.loading_rates), announcement)
             state.currencies.isEmpty() || edit.status == Status.Unavailable -> {
-                Text(stringResource(R.string.rates_unavailable), announcement)
+                val message = if (state.currencies.isEmpty()) R.string.currencies_unavailable else R.string.rates_unavailable
+                Text(stringResource(message), announcement)
                 Button(onClick = model::retry) { Text(stringResource(R.string.retry)) }
             }
         }
