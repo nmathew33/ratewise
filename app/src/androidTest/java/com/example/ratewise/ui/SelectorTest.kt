@@ -25,12 +25,18 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.ratewise.R
@@ -224,5 +230,25 @@ class SelectorTest {
             SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Unavailable")
         )
         compose.onNodeWithText("Unavailable", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun openingToShowsChoicesInCallerOrder() {
+        compose.setContent { CurrencyPair() }
+        compose.onNodeWithTag("To").performClick()
+        val labels = listOf("US Dollar (USD)", "Argentine Peso (ARS)", "Euro (EUR)")
+        val positions = labels.map { option(it).assertIsDisplayed().getUnclippedBoundsInRoot().top }
+        assertEquals("Visible menu order", positions.sorted(), positions)
+    }
+
+    private fun option(label: String) =
+        compose.onNode(hasAnyAncestor(isPopup()) and hasContentDescription(label))
+
+    @Test
+    fun longMenuScrollsToTheLastChoice() {
+        val choices = List(80) { Choice("$it", "Choice $it") }
+        compose.setContent { CurrencyPair(from = null, choices = choices) }
+        compose.onNodeWithTag("To").performClick()
+        option("Choice 79").assertIsNotDisplayed().performScrollTo().assertIsDisplayed()
     }
 }

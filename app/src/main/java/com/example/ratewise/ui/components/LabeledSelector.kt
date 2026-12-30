@@ -1,6 +1,7 @@
 package com.example.ratewise.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.MaterialTheme
@@ -31,24 +32,27 @@ fun LabeledSelector(
     val selected = choices.firstOrNull { it.id == selectedId }
     val value = selected?.displayLabel ?: prompt
     val expansion = stringResource(if (expanded) R.string.selector_expanded else R.string.selector_collapsed)
-    OutlinedButton(
-        onClick = onOpen,
-        modifier = modifier.semantics {
-            contentDescription = "$label, $value"
-            stateDescription = expansion
-        },
-        contentPadding = PaddingValues(dimensions.controlInset)
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(dimensions.labelGap)) {
-            val colors = MaterialTheme.colorScheme
-            val type = MaterialTheme.typography
-            Text(label, style = type.labelMedium, color = colors.onSurfaceVariant)
-            if (selected == null) {
-                Text(prompt, style = type.bodySmall, color = colors.onSurfaceVariant)
-            } else {
-                Text(selected.name, style = type.bodyLarge, color = colors.onSurface)
-                selected.code?.let { Text("($it)", style = type.labelSmall, color = colors.onSurfaceVariant) }
+    Box {
+        OutlinedButton(
+            onClick = onOpen,
+            modifier = modifier.semantics {
+                contentDescription = "$label, $value"
+                stateDescription = expansion
+            },
+            contentPadding = PaddingValues(dimensions.controlInset)
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(dimensions.labelGap)) {
+                val colors = MaterialTheme.colorScheme
+                val type = MaterialTheme.typography
+                Text(label, style = type.labelMedium, color = colors.onSurfaceVariant)
+                if (selected == null) {
+                    Text(prompt, style = type.bodySmall, color = colors.onSurfaceVariant)
+                } else {
+                    Text(selected.name, style = type.bodyLarge, color = colors.onSurface)
+                    selected.code?.let { Text("($it)", style = type.labelSmall, color = colors.onSurfaceVariant) }
+                }
             }
         }
+        ChoiceList(choices, selectedId, expanded, onDismiss, onSelect)
     }
 }
