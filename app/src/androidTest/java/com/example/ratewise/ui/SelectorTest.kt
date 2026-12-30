@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -34,6 +35,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.ratewise.R
 import com.example.ratewise.ui.components.Choice
+import com.example.ratewise.ui.components.ChoiceRow
 import com.example.ratewise.ui.components.LabeledSelector
 import com.example.ratewise.ui.theme.Dimensions
 import com.example.ratewise.ui.theme.RatewiseTheme
@@ -209,5 +211,18 @@ class SelectorTest {
         compose.onNodeWithContentDescription("To, Select currency").assert(
             SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Expanded")
         )
+    }
+
+    @Test
+    fun unavailableRowAnnouncesItsNameCodeAndDisabledState() {
+        compose.setContent {
+            RatewiseTheme {
+                ChoiceRow(Choice("USD", "US Dollar", "USD", available = false), selected = false, onSelect = {})
+            }
+        }
+        compose.onNodeWithContentDescription("US Dollar (USD)").assertIsNotEnabled().assert(
+            SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Unavailable")
+        )
+        compose.onNodeWithText("Unavailable", useUnmergedTree = true).assertIsDisplayed()
     }
 }
