@@ -85,4 +85,44 @@ class CurrencySelectionScreenTest {
         compose.onNodeWithContentDescription("$first, $dollar").assertIsDisplayed()
         compose.onNodeWithContentDescription("$second, $prompt").assertIsDisplayed()
     }
+
+    private fun checkPairs(first: String, second: String, initial: String) {
+        choose(first, initial)
+        compose.onNodeWithContentDescription("$first, $initial").assertIsDisplayed()
+        compose.onNodeWithContentDescription("$second, $prompt").assertIsDisplayed()
+        for (other in catalog - initial) {
+            choose(second, other)
+            if (first == "From") assertPair(initial, other) else assertPair(other, initial)
+        }
+    }
+
+    @Test
+    fun dollarFirstForFromAllowsBothOtherCurrencies() {
+        checkPairs("From", "To", dollar)
+    }
+
+    @Test
+    fun pesoFirstForFromAllowsBothOtherCurrencies() {
+        checkPairs("From", "To", peso)
+    }
+
+    @Test
+    fun euroFirstForFromAllowsBothOtherCurrencies() {
+        checkPairs("From", "To", euro)
+    }
+
+    @Test
+    fun dollarFirstForToAllowsBothOtherCurrencies() {
+        checkPairs("To", "From", dollar)
+    }
+
+    @Test
+    fun pesoFirstForToAllowsBothOtherCurrencies() {
+        checkPairs("To", "From", peso)
+    }
+
+    @Test
+    fun euroFirstForToAllowsBothOtherCurrencies() {
+        checkPairs("To", "From", euro)
+    }
 }
