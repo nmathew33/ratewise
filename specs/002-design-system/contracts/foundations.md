@@ -66,12 +66,16 @@ each currency code together in both reading directions.
 
 ## Future amount entry
 
-For future amount entry, let users enter the number on the currency selection
-screen. In both reading directions, align the currency name above the number
-on the physical left. Place the symbol on the physical right of the number
-row. Let a long name wrap independently above the row. As the name gains
-lines, move the number and symbol down together and keep the symbol at the
-same horizontal position.
+Use one outline on the currency selection screen. Give the currency selector
+and amount field separate tap areas. Tapping the name or chevron opens the
+currency menu. Tapping the amount field opens the numeric keyboard.
 
-For example, show “Euro” above a row with “125” on the left and “€” on
-the right.
+Place the currency name above the amount row. Align the amount to the leading
+edge and the symbol to the trailing edge inside the outline. As the name
+wraps, move the amount and symbol down together. Keep the symbol anchored
+as the amount grows.
+
+| Reading direction | Left edge | Right edge |
+| --- | --- | --- |
+| Left to right | 125 | € |
+| Right to left | € | 125 |

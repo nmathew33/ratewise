@@ -59,19 +59,15 @@ the available width. A fixed height or a line limit can hide part of the name.
 
 ## Future amount entry
 
-**Decision** — Document the inline amount pattern in the foundation contract
-and usage guide. Place the name above a separate number and symbol row on
-the currency selection screen. Use physical left and right alignment for
-the row while preserving the localized name's reading direction.
+**Decision** — Document one outline with two tap areas on the currency
+selection screen. The currency name or chevron opens the menu. The amount
+field opens the numeric keyboard. Place the name above a row with the amount
+at the leading edge and the symbol at the trailing edge.
 
-**Rationale** — The separate row lets the name grow vertically without
-changing the symbol's horizontal position. The first release needs only
-the written rule for this later phase.
-[Absolute arrangement](https://developer.android.com/reference/kotlin/androidx/compose/foundation/layout/Arrangement.Absolute)
-
-**Alternatives considered** — A single line would tie the symbol position to
-the name length. Mirroring the row would reverse the required positions in
-right-to-left layouts.
+**Rationale** — The separate row lets the name wrap while the symbol stays
+anchored. Mirroring the row keeps the symbol at the trailing edge when the
+reading direction changes. The first release needs only the written rule
+for this later phase.
 
 ## Interaction and accessibility
 

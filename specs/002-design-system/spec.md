@@ -20,7 +20,9 @@
 - Q: Who should review shared design changes and approve styling exceptions in Ratewise? → A: A Ratewise project maintainer handles both.
 - Q: When should a feature’s styling choice require an exception? → A: Any departure from documented styling requires approval.
 - Q: How should an option row identify the choice a user selects? → A: Give the row the complete choice and have it report the stable identifier once when activated.
-- Q: How should users enter an amount when the currency name is long? → A: Enter the number on the currency selection screen. The name wraps independently above the number on the left. The symbol stays on the right of the number row.
+- Q: How should users enter an amount when the currency name is long? → A: Enter the amount on the currency selection screen. The name wraps above the amount and symbol, which move down together.
+- Q: How do users choose a currency and enter an amount within one outline? → A: Tap the name or chevron to open the currency menu. Tap the amount field to open the numeric keyboard.
+- Q: When the layout switches to right-to-left, should the amount and currency symbol swap sides? → A: Yes. The symbol sits at the trailing edge inside the outline, on the right in left-to-right layouts and on the left in right-to-left layouts. The amount sits opposite the symbol.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -117,8 +119,9 @@ component examples and record the affected states and checks.
 - In a selector, a long translated currency name can wrap. Its code stays
   intact and the role label remains visible at twice the default text size.
 - In the future amount-entry pattern, each extra line of the currency name
-  moves the number and symbol down together. At the same width and text
-  size, the symbol keeps its horizontal position.
+  moves the amount and symbol down together. At the same width, text size
+  and reading direction, the symbol keeps its horizontal position as the
+  name wraps or the amount grows.
 - A selected option can also have focus. Both states remain identifiable when
   color cues are removed.
 - An unavailable option remains readable and announces its unavailable state
@@ -170,11 +173,15 @@ component examples and record the affected states and checks.
 - **FR-005**: The system MUST define how to display role labels, currency names,
   three-letter codes and empty prompts. The labels and codes MUST remain clear
   in both reading directions and at twice the default text size.
-  For the later amount-entry phase, the system MUST specify that users enter
-  the number directly on the currency selection screen. In both reading
-  directions, the currency name MUST appear above the number on the physical
-  left. The symbol MUST appear on the physical right of the same row as the
-  number. A long name MUST wrap independently above that row.
+  For the later amount-entry phase, the currency selection screen MUST show
+  the currency selector and amount field inside one outline with two tap areas.
+  Tapping the currency name or chevron MUST open the currency menu. Tapping
+  the amount field MUST focus it and open the numeric keyboard.
+  The currency name MUST appear above the amount and wrap independently.
+  The symbol MUST stay at the trailing edge inside the outline on the same
+  row as the amount. In left-to-right layouts, the amount MUST be on the left
+  and the symbol on the right. In right-to-left layouts, the symbol MUST be
+  on the left and the amount on the right.
 - **FR-006**: Interactive targets MUST measure at least 48 by 48 density-independent
   pixels. Text MUST have at least 4.5:1 contrast against its background and
   essential control boundaries and focus indicators MUST have at least 3:1.

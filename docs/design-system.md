@@ -105,21 +105,42 @@ Use the [USD with To open example](../app/src/debug/java/com/example/ratewise/ui
 
 ## Future amount entry
 
-In the amount-entry phase, users will enter a number on the currency selection screen. The name wraps above the number. Use the physical left for the number and the physical right for the symbol in both reading directions. Keep the number and symbol together in one row below the name.
+In the [amount-entry phase](../specs/002-design-system/contracts/foundations.md#future-amount-entry), the currency selector and amount field share one outline on the currency selection screen. Give each its own tap area.
 
-These examples use the same width and text size. The longer name adds a line, moving both the number and the symbol down together.
+- Tap the currency name or chevron to open the currency menu.
+- Tap the amount field to focus it and open the numeric keyboard.
+
+Keep the amount at the leading edge and the symbol at the trailing edge inside the outline. The symbol stays there as the amount grows. At the same width and text size, each extra line of the name moves the entire amount row down one line.
+
+**Left to right** · Amount on the left, symbol on the right
 
 ```text
-Left to right                  Right to left
-Euro                           يورو
-125                    €       125                    €
+┌────────────────────────┐
+│ Euro                 ⌄ │
+│ 125                  € │
+└────────────────────────┘
 
-United States                  دولار الولايات
-Dollar                         المتحدة الأمريكية
-125                    $       125                    $
+┌────────────────────────┐
+│ United States        ⌄ │
+│ Dollar                 │
+│ 125                  $ │
+└────────────────────────┘
 ```
 
-Use the localized name's reading direction. Anchor the number row to the physical edges independently of that direction.
+**Right to left** · Symbol on the left, amount on the right
+
+```text
+┌────────────────────────┐
+│ ⌄                 Euro │
+│ €                  125 │
+└────────────────────────┘
+
+┌────────────────────────┐
+│ ⌄        United States │
+│                 Dollar │
+│ $                  125 │
+└────────────────────────┘
+```
 
 ## Change record
 
@@ -158,7 +179,7 @@ This example uses a fictional maintainer and hypothetical results.
 | SC-001 · Reference | The guide links all five preview groups. The examples compile in both themes. The SC-005 example displayed both role labels and values, disabled USD and selected, focused EUR on the emulator. |
 | SC-002 · Spacing | A single override moved the text in both selectors and their rows from 16 to 20 dp. The labeled value and action gained 4 dp on each side. |
 | SC-003 · Layout and contrast | The 320 dp page gave the trigger and popup 280 dp each. The tests checked 320 and 360 dp pages in both directions, light and dark, at 1× and 2×. Names wrapped, codes stayed on one line and targets met the 48 dp minimum. Pixel samples during presses met 4.5:1 for text and 3:1 for indicators and boundaries. |
-| Future amount entry | The short and wrapped examples place the number and symbol together below the name in both directions. The wrapped example adds one line and retains the symbol's column. |
+| Future amount entry | The guide shows two tap areas inside one outline. In both directions the wrapped name moves the amount and symbol down one line. The symbol stays at the right edge in LTR and the left edge in RTL. |
 | Spoken output | Pending. The emulator had no enabled accessibility service. The automated checks verified the role, value, expansion, selection, unavailable state and status semantics. A screen reader session is needed to confirm speech. |
 | SC-004 · Contributor study | Pending. No participant times or reuse results are available. Record each of five unfamiliar contributors' time, duplicate components and styling exceptions. The target is four within 15 minutes using shared components and tokens. |
 | SC-005 · First-use study | Pending. No first-use responses are available. Show the named SC-005 preview to ten first-time users. Record whether each identifies the source, destination and unavailable option unaided. The target is nine correct responses. |

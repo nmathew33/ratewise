@@ -11,9 +11,10 @@ feature supplies content, owns the selection and connects the components
 to the app.
 
 Document [future amount entry](./contracts/foundations.md#future-amount-entry)
-in the guide for FR-005. Users will enter the number on the currency
-selection screen. A long name wraps above the number on the left. The symbol
-stays on the right of the number row in both reading directions.
+in the guide for FR-005. Show one outline with separate tap areas for the
+currency menu and numeric keyboard. The currency name wraps above the amount
+row. The symbol stays at the trailing edge inside the outline, on the right
+in left-to-right layouts and on the left in right-to-left layouts.
 
 ## Technical Context
 

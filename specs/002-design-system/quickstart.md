@@ -39,10 +39,13 @@ guide links every shared style to its definition.
    instances and their rows to gain 4 dp on each side without edits to
    the components.
 5. Check that the guide describes [future amount entry](./contracts/foundations.md#future-amount-entry)
-   on the currency selection screen. Compare a short and a wrapped name
-   at the same width and text size. The guide should show the number and
-   symbol moving down together, with the symbol fixed horizontally on the
-   right in both reading directions.
+   inside one outline. Verify that the guide assigns the menu to the name
+   or chevron and the numeric keyboard to the amount field. Compare a short
+   and a wrapped name at the same width and text size. The amount and symbol
+   should move down together. Check that the amount is on the left and the
+   symbol on the right in left-to-right layouts, with the sides reversed in
+   right-to-left layouts. The symbol stays at the trailing edge inside the
+   outline as the amount grows.
 
 ## Exercise interactions
 

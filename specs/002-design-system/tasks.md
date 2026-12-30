@@ -101,7 +101,7 @@
 
 ### Worked examples and change review
 
-- [X] T034 [P] [US3] Document future amount entry in docs/design-system.md using specs/002-design-system/contracts/foundations.md and FR-005 in specs/002-design-system/spec.md. Illustrate short and wrapped names above the number on the left of the currency selection screen. Show the number and symbol moving down together while the symbol stays on the right in both reading directions.
+- [X] T034 [P] [US3] Update the future amount-entry example in docs/design-system.md to match FR-005 and specs/002-design-system/contracts/foundations.md. Show one outline with two tap areas and short and wrapped names above the amount. Show the amount and symbol moving down together, with the symbol at the right edge in left-to-right layouts and the left edge in right-to-left layouts.
 - [X] T035 [P] [US3] Assemble the From and To examples in app/src/debug/java/com/example/ratewise/ui/DesignSystemPreviews.kt using specs/002-design-system/contracts/components.md. Cover the empty pair, From USD with To open, USD to ARS, reversed roles and the inset override. Add the named SC-005 preview with From USD, To EUR and To open. Show USD unavailable and EUR selected with both role labels and values visible. Use this preview for T040.
 - [X] T036 [US3] Link the preview groups from docs/design-system.md. Use the change record from T004 to review a sample focus indicator change in both themes. Identify affected consumers, checks, migration steps and the maintainer decision. Label illustrative results separately from measured evidence.
 
