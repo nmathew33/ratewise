@@ -16,6 +16,10 @@ data class Dimensions(
     val rowRadius: Dp = 8.dp,
     val boundary: Dp = 1.dp,
     val focusRing: Dp = 2.dp,
+    val surfaceElevation: Dp = 0.dp,
+    val menuElevation: Dp = 4.dp,
+    val minimumTarget: Dp = 48.dp,
+    val indicatorSize: Dp = 20.dp,
 )
 
 internal val LocalDimensions = staticCompositionLocalOf { Dimensions() }

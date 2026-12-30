@@ -45,4 +45,24 @@ class DimensionsTest {
     fun `focus indicators use a 2 dp outline`() {
         assertEquals("focusRing", 2.dp, Dimensions().focusRing)
     }
+
+    @Test
+    fun `resting selectors have no elevation`() {
+        assertEquals("surfaceElevation", 0.dp, Dimensions().surfaceElevation)
+    }
+
+    @Test
+    fun `menus rise 4 dp above selectors`() {
+        assertEquals("menuElevation", 4.dp, Dimensions().menuElevation)
+    }
+
+    @Test
+    fun `interactive targets are at least 48 dp`() {
+        assertEquals("minimumTarget", 48.dp, Dimensions().minimumTarget)
+    }
+
+    @Test
+    fun `indicators occupy 20 dp inside the target`() {
+        assertEquals("indicatorSize", 20.dp, Dimensions().indicatorSize)
+    }
 }
