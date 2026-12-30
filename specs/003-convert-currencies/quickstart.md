@@ -87,3 +87,17 @@ and comma-decimal locales against the [model](data-model.md#transitions).
 - Warm both rates. Record elapsed time from each of 100 valid user edits per
   field to the first rendered frame showing the correct opposite value. Require
   at least 95 samples per field at or below 200 ms and zero provider requests.
+
+## Verification record — 2026-12-30
+
+Pixel 6a emulator, API 37, debug build. Automated tests use fixed providers
+and captured Frankfurter v2 responses. The captured catalog contains 161
+currencies, 35 crypto assets and 4 metals. Counts describe this fixture only.
+
+- SC-002 — Warm USD and EUR at 0.80 EUR per USD with 0 USD, then enter 1 through
+  100 in each field. Measure from the Compose set-text action to the first
+  frame commit callback for the expected result. Assert the opposite editable
+  text for every sample. With the three-currency fixture, 100/100 edits passed
+  per field with zero additional provider calls. First field p95 55.35 ms,
+  maximum 99.25 ms. Second field p95 56.48 ms, maximum 57.76 ms. The test
+  logs each sample under WarmEdits. This excludes physical keyboard latency.

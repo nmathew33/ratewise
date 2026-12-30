@@ -6,6 +6,8 @@ import java.util.Locale
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.SemanticsActions
@@ -319,6 +321,59 @@ class CurrencySelectionScreenTest {
 class CurrencySelectionLayoutTest {
     @get:Rule
     val compose = createComposeRule()
+    @Test
+    fun warmEditsRenderWithinTwoHundredMillisecondsWithoutProviderCalls() {
+        val source = sampleSource().apply { values = mapOf("EUR" to "0.80".toBigDecimal()) }
+        val rendered = java.util.concurrent.ConcurrentHashMap<Pair<Position, String>, Long>()
+        compose.setContent {
+            val model = androidx.compose.runtime.remember {
+                ConversionViewModel(androidx.lifecycle.SavedStateHandle(), RateRepository(source), Locale.US).apply {
+                    select(Position.First, "USD")
+                    select(Position.Second, "EUR")
+                    edit(Position.First, "0")
+                }
+            }
+            val state = model.state.collectAsStateWithLifecycle()
+            val view = androidx.compose.ui.platform.LocalView.current
+            RatewiseTheme {
+                CurrencySelectionScreen(Modifier.drawWithContent {
+                    val edit = state.value.conversion
+                    drawContent()
+                    val position = edit.edited
+                    if (position != null && edit.status == Status.Ready) {
+                        val key = position to edit.result
+                        view.viewTreeObserver.registerFrameCommitCallback {
+                            rendered.putIfAbsent(key, System.nanoTime())
+                        }
+                    }
+                }, model)
+            }
+        }
+        compose.waitForIdle()
+        val calls = source.catalogCalls + source.requests.size
+        val first = compose.onNodeWithContentDescription("First amount, USD")
+        val second = compose.onNodeWithContentDescription("Second amount, EUR")
+        for (position in Position.entries) {
+            val input = if (position == Position.First) first else second
+            val output = if (position == Position.First) second else first
+            val samples = (1..100).map { number ->
+                val multiplier = if (position == Position.First) "0.80" else "1.25"
+                val expected = (number.toBigDecimal() * multiplier.toBigDecimal()).toPlainString()
+                val key = position to expected
+                var start = 0L
+                input.performSemanticsAction(SemanticsActions.SetText) { set ->
+                    start = System.nanoTime()
+                    set(androidx.compose.ui.text.AnnotatedString(number.toString()))
+                }
+                compose.waitUntil(3000) { rendered.containsKey(key) }
+                output.assertTextContains(expected)
+                (rendered.getValue(key) - start) / 1_000_000.0
+            }
+            android.util.Log.i("WarmEdits", "$position ms=$samples")
+            assertTrue("$position timings $samples", samples.count { it in 0.0..200.0 } >= 95)
+        }
+        assertEquals(calls, source.catalogCalls + source.requests.size)
+    }
     @Test
     fun editorSupportsReplacementAndRetryWithoutAcceptingLateReplies() {
         val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
