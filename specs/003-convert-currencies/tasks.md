@@ -23,9 +23,9 @@ Report blocked checks and defer affected commits or milestones. Leave emulator c
 
 ## Phase 1 — Setup
 
-- [ ] T001 [P] Check AGENTS.md and app/build.gradle.kts, run ./gradlew test and ./gradlew :app:assembleDebug and establish the authorized selection and selector test baseline.
+- [X] T001 [P] Check AGENTS.md and app/build.gradle.kts, run ./gradlew test and ./gradlew :app:assembleDebug and establish the authorized selection and selector test baseline.
 - [X] T002 [P] Map existing selection, recreation and popup assertions in app/src/androidTest/java/com/example/ratewise/CurrencySelectionScreenTest.kt and app/src/androidTest/java/com/example/ratewise/ui/SelectorTest.kt to specs/003-convert-currencies/contracts/editor.md. Identify directional assertions to replace only when behavior changes.
-- [ ] T003 Declare compatible Lifecycle ViewModel KTX, lifecycle Compose collection and coroutine dependencies including test support in gradle/libs.versions.toml and app/build.gradle.kts. Verify debug and JVM builds.
+- [X] T003 Declare compatible Lifecycle ViewModel KTX, lifecycle Compose collection and coroutine dependencies including test support in gradle/libs.versions.toml and app/build.gradle.kts. Verify debug and JVM builds.
 
 T002 coverage map — In CurrencySelectionScreenTest, keep vertical order, either-first
 selection, opposite availability, replacement, dismissal and recreation. Replace
@@ -36,8 +36,8 @@ scrolling, disabled rows and focus checks through T005 and integration.
 
 ## Phase 2 — Foundations
 
-- [ ] T004 Apply Rename Variable and Rename Class one at a time to separate first/second position from direction in app/src/main/java/com/example/ratewise/CurrencyPair.kt, app/src/main/java/com/example/ratewise/CurrencySelectionScreen.kt and app/src/test/java/com/example/ratewise/CurrencyPairTest.kt. Preserve labels, order, saved codes and availability during refactoring.
-- [ ] T005 Extract Function in app/src/main/java/com/example/ratewise/ui/components/LabeledSelector.kt to reuse popup sizing, keyboard navigation and trigger focus restoration independently of the outlined button. Verify unchanged standalone behavior in app/src/androidTest/java/com/example/ratewise/ui/SelectorTest.kt.
+- [X] T004 Apply Rename Variable and Rename Class one at a time to separate first/second position from direction in app/src/main/java/com/example/ratewise/CurrencyPair.kt, app/src/main/java/com/example/ratewise/CurrencySelectionScreen.kt and app/src/test/java/com/example/ratewise/CurrencyPairTest.kt. Preserve labels, order, saved codes and availability during refactoring.
+- [X] T005 Extract Function in app/src/main/java/com/example/ratewise/ui/components/LabeledSelector.kt to reuse popup sizing, keyboard navigation and trigger focus restoration independently of the outlined button. Verify unchanged standalone behavior in app/src/androidTest/java/com/example/ratewise/ui/SelectorTest.kt.
 
 **Checkpoint** — Existing behavior passes before introducing editable fields.
 

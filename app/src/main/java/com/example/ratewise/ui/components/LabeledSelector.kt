@@ -54,6 +54,23 @@ fun LabeledSelector(
     modifier: Modifier = Modifier
 ) {
     val selected = choices.firstOrNull { it.id == selectedId }
+    SelectorPopup(choices, selectedId, expanded, onDismiss, onSelect) { anchor, focus ->
+        SelectorButton(
+            label, prompt, selected, expanded, onOpen,
+            modifier = modifier.then(anchor).then(focus)
+        )
+    }
+}
+
+@Composable
+internal fun SelectorPopup(
+    choices: List<Choice>,
+    selectedId: String?,
+    expanded: Boolean,
+    onDismiss: () -> Unit,
+    onSelect: (String) -> Unit,
+    content: @Composable (anchor: Modifier, triggerFocus: Modifier) -> Unit
+) {
     val trigger = remember { FocusRequester() }
     var wasExpanded by remember { mutableStateOf(false) }
     val windowFocused = LocalWindowInfo.current.isWindowFocused
@@ -67,10 +84,7 @@ fun LabeledSelector(
     }
     var anchorWidth by remember { mutableIntStateOf(0) }
     Box {
-        SelectorButton(
-            label, prompt, selected, expanded, onOpen,
-            modifier = modifier.onSizeChanged { anchorWidth = it.width }.focusRequester(trigger)
-        )
+        content(Modifier.onSizeChanged { anchorWidth = it.width }, Modifier.focusRequester(trigger))
         ChoiceList(
             choices, selectedId, expanded, onDismiss, onSelect,
             modifier = Modifier.width(with(LocalDensity.current) { anchorWidth.toDp() })
