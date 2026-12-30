@@ -24,6 +24,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -44,8 +45,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.espresso.Espresso.pressBack
@@ -352,5 +355,37 @@ class SelectorTest {
         compose.onNode(isPopup()).assertExists()
         compose.onNodeWithContentDescription("From, US Dollar (USD)").assertExists()
         compose.onNodeWithContentDescription("To, Select currency").assertExists()
+    }
+
+    @Test
+    fun tabEnterAndArrowsSelectAvailableRowsAndRestoreTriggerFocus() {
+        compose.setContent { CurrencyPair() }
+        val from = compose.onNodeWithTag("From")
+        val to = compose.onNodeWithTag("To")
+        from.performSemanticsAction(SemanticsActions.RequestFocus)
+        from.performKeyInput { pressKey(Key.Tab) }
+        to.assertIsFocused().performKeyInput { withKeyDown(Key.ShiftLeft) { pressKey(Key.Tab) } }
+        from.assertIsFocused().performKeyInput { pressKey(Key.Tab) }
+        to.assertIsFocused().performKeyInput { pressKey(Key.Enter) }
+        val peso = option("Argentine Peso (ARS)")
+        val euro = option("Euro (EUR)")
+        peso.assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
+        euro.assertIsFocused().performKeyInput { pressKey(Key.DirectionUp) }
+        peso.assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
+        euro.assertIsFocused().performKeyInput { pressKey(Key.Enter) }
+        to.assertIsFocused().performKeyInput { pressKey(Key.Enter) }
+        euro.assertIsFocused().performKeyInput { pressKey(Key.Escape) }
+        compose.onNodeWithContentDescription("To, Euro (EUR)").assertIsFocused()
+        compose.onNodeWithContentDescription("From, US Dollar (USD)").assertExists()
+    }
+
+    @Test
+    fun arrowKeysSkipAnUnavailableRowBetweenChoices() {
+        val choices = listOf(Choice("ARS", "Peso"), Choice("USD", "Dollar"), Choice("EUR", "Euro"))
+        compose.setContent { CurrencyPair(choices = choices) }
+        compose.onNodeWithTag("To").performClick()
+        option("Peso").assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
+        option("Euro").assertIsFocused().performKeyInput { pressKey(Key.DirectionUp) }
+        option("Peso").assertIsFocused()
     }
 }

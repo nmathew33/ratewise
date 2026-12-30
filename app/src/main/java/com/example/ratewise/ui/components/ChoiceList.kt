@@ -39,9 +39,8 @@ fun ChoiceList(
                 choice,
                 selected = choice.id == selectedId,
                 onSelect = onSelect,
-                modifier = if (choice.id == initial) {
-                    Modifier.focusRequester(focus).focusProperties { canFocus = true }
-                } else Modifier
+                modifier = (if (choice.id == initial) Modifier.focusRequester(focus) else Modifier)
+                    .focusProperties { canFocus = choice.available }
             )
         }
         LaunchedEffect(expanded, initial) {
