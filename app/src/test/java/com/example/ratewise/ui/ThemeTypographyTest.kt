@@ -27,6 +27,11 @@ class ThemeTypographyTest {
         assertStyle("Value", Typography.bodyLarge, 18.sp, 26.sp, FontWeight.SemiBold)
     }
 
+    @Test
+    fun `Code uses the specified type and scales with the user's font size`() {
+        assertStyle("Code", Typography.labelSmall, 14.sp, 20.sp, FontWeight.Medium)
+    }
+
     private fun assertStyle(
         role: String,
         style: TextStyle,
