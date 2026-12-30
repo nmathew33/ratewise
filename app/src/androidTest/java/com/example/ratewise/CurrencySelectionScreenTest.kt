@@ -317,6 +317,48 @@ class CurrencySelectionLayoutTest {
     @get:Rule
     val compose = createComposeRule()
     @Test
+    fun longAmountsKeepTheSymbolAtTheTrailingEdgeAndScrollWithoutValidationOnFocus() {
+        val direction = mutableStateOf(LayoutDirection.Ltr)
+        val scale = mutableStateOf(1f)
+        val dark = mutableStateOf(false)
+        compose.setContent {
+            val model = androidx.compose.runtime.remember {
+                val source = sampleSource().apply { values = mapOf("ARS" to 1000.toBigDecimal()) }
+                ConversionViewModel(androidx.lifecycle.SavedStateHandle(),
+                    com.example.ratewise.rates.RateRepository(source), Locale.US).apply {
+                    select(Position.First, "USD")
+                    select(Position.Second, "ARS")
+                }
+            }
+            CompositionLocalProvider(
+                LocalDensity provides Density(LocalDensity.current.density, scale.value),
+                LocalLayoutDirection provides direction.value
+            ) {
+                RatewiseTheme(darkTheme = dark.value) { CurrencySelectionScreen(Modifier.width(320.dp), model) }
+            }
+        }
+        val amount = compose.onNodeWithContentDescription("First amount, USD")
+        val result = compose.onNodeWithContentDescription("Second amount, ARS")
+        for (night in listOf(false, true)) for (layout in LayoutDirection.entries) for (font in listOf(1f, 2f)) {
+            compose.runOnIdle {
+                dark.value = night
+                direction.value = layout
+                scale.value = font
+            }
+            amount.performScrollTo().performTextReplacement("1")
+            val symbol = compose.onNodeWithText("$", useUnmergedTree = true)
+            val edge = symbol.getUnclippedBoundsInRoot()
+            val bounds = amount.getUnclippedBoundsInRoot()
+            if (layout == LayoutDirection.Ltr) assertTrue("Symbol at right", edge.left > (bounds.left + bounds.right) / 2)
+            else assertTrue("Symbol at left", edge.right < (bounds.left + bounds.right) / 2)
+            amount.performTextReplacement("999999999999999.00000000")
+            assertEquals(edge.left, symbol.getUnclippedBoundsInRoot().left)
+            result.performScrollTo().performClick().assertTextContains("999999999999999000.00")
+            result.assert(SemanticsMatcher.keyNotDefined(androidx.compose.ui.semantics.SemanticsProperties.Error))
+            amount.assertTextContains("999999999999999.00000000")
+        }
+    }
+    @Test
     fun typingAndPasteShowAccessibleLimitsAndRecoverInEitherLocale() {
         val locale = mutableStateOf(Locale.US)
         compose.setContent {
