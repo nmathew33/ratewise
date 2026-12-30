@@ -6,6 +6,8 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.ratewise.rates.RateRepository
+import com.example.ratewise.rates.FileRateStore
+import com.example.ratewise.rates.FrankfurterSource
 import java.util.Locale
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -25,8 +27,10 @@ class MainActivity : ComponentActivity() {
     private val model by viewModels<ConversionViewModel> {
         viewModelFactory {
             initializer {
+                val repository = sourceFactory?.let { RateRepository(it()) }
+                    ?: RateRepository(FrankfurterSource(), store = FileRateStore(noBackupFilesDir))
                 ConversionViewModel(
-                    createSavedStateHandle(), RateRepository(sourceFactory?.invoke() ?: sampleSource()), Locale.getDefault()
+                    createSavedStateHandle(), repository, Locale.getDefault()
                 )
             }
         }

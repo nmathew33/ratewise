@@ -36,6 +36,8 @@ class RateRepository(
         }
     }
 
+    fun catalogIsCurrent() = memory?.catalog?.let { fresh(it.fetchedAt) } == true
+
     private val lock = Mutex()
     private var loadingCatalog: Deferred<Map<String, Currency>>? = null
     private val loadingRates = mutableMapOf<String, Deferred<Unit>>()

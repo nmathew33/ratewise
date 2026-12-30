@@ -16,4 +16,6 @@
     <string name="fraction_limit">Use at most 8 fractional digits</string>
     <string name="invalid_amount">Enter a nonnegative decimal without grouping</string>
     <string name="rates_unavailable">Rates unavailable</string>
+    <string name="loading_rates">Loading rates</string>
+    <string name="retry">Retry</string>
 </resources>

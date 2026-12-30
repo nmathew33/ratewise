@@ -6,7 +6,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
+import androidx.compose.material3.Button
 import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.imePadding
+import com.example.ratewise.rates.localized
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.Modifier
@@ -45,11 +48,14 @@ fun CurrencySelectionScreen(
     }
     val dimensions = RatewiseTheme.dimensions
     val locale = Locale.getDefault()
-    val sorted = remember(state.currencies, locale) {
-        sortedChoices(state.currencies.values.map { Choice(it.code, it.name, it.code) }, locale)
+    val localized = remember(state.currencies, locale) {
+        state.currencies.mapValues { it.value.localized(locale) }
+    }
+    val sorted = remember(localized, locale) {
+        sortedChoices(localized.values.map { Choice(it.code, it.name, it.code) }, locale)
     }
     Column(
-        modifier.verticalScroll(rememberScrollState()).padding(dimensions.pageInset),
+        modifier.imePadding().verticalScroll(rememberScrollState()).padding(dimensions.pageInset),
         verticalArrangement = Arrangement.spacedBy(dimensions.groupGap)
     ) {
         for (position in Position.entries) {
@@ -61,7 +67,7 @@ fun CurrencySelectionScreen(
                 label = stringResource(if (position == Position.First) R.string.first_currency else R.string.second_currency),
                 choices = choices,
                 selectedId = selected,
-                symbol = selected?.let { java.util.Currency.getInstance(it).symbol },
+                symbol = localized[selected]?.symbol,
                 amount = edit.display(position),
                 validation = if (edit.edited == position) validation else null,
                 onEdit = { model.edit(position, it) },
@@ -74,7 +80,15 @@ fun CurrencySelectionScreen(
                 Text(validation, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.error)
             }
         }
-        if (edit.status == Status.Unavailable) Text(stringResource(R.string.rates_unavailable))
+        val announcement = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+        when {
+            state.loadingCatalog || edit.status == Status.Loading ->
+                Text(stringResource(R.string.loading_rates), announcement)
+            state.currencies.isEmpty() || edit.status == Status.Unavailable -> {
+                Text(stringResource(R.string.rates_unavailable), announcement)
+                Button(onClick = model::retry) { Text(stringResource(R.string.retry)) }
+            }
+        }
     }
 }
 

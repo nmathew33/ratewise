@@ -25,6 +25,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.rules.ExternalResource
 import com.example.ratewise.rates.Currency
+import com.example.ratewise.rates.localized
+import com.example.ratewise.rates.parseCatalog
 import com.example.ratewise.rates.FixedSource
 import org.junit.Test
 
@@ -316,6 +318,83 @@ class CurrencySelectionScreenTest {
 class CurrencySelectionLayoutTest {
     @get:Rule
     val compose = createComposeRule()
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun fullCatalogIsLocalizedAndKeyboardCanReachTheLastRowInBothMenus() {
+        val catalog = com.example.ratewise.rates.fixture("currencies").use { parseCatalog(it) }
+        val locale = Locale.getDefault()
+        val collator = java.text.Collator.getInstance(locale)
+        val expected = catalog.values.map { it.localized(locale) }
+            .sortedWith(compareBy<Currency, String>(collator) { it.name }.thenBy { it.code })
+            .map { "${it.name} (${it.code})" }
+        val source = FixedSource("full", catalog.values.reversed(), emptyMap())
+        compose.setContent {
+            val model = androidx.compose.runtime.remember {
+                ConversionViewModel(androidx.lifecycle.SavedStateHandle(),
+                    com.example.ratewise.rates.RateRepository(source), locale)
+            }
+            RatewiseTheme { CurrencySelectionScreen(model = model) }
+        }
+        for (field in listOf("First", "Second")) {
+            compose.onNodeWithContentDescription("$field, Select currency").performClick()
+            val rows = compose.onAllNodes(hasAnyAncestor(isPopup()) and hasClickAction())
+                .fetchSemanticsNodes()
+            assertEquals(expected, rows.map { it.config[androidx.compose.ui.semantics.SemanticsProperties.ContentDescription].first() })
+            row(expected.first()).assertIsFocused().performKeyInput {
+                repeat(expected.lastIndex) { pressKey(androidx.compose.ui.input.key.Key.DirectionDown) }
+            }
+            row(expected.last()).assertIsFocused().assertIsDisplayed()
+            pressBack()
+            compose.waitUntilDoesNotExist(isPopup(), timeoutMillis = 5000)
+        }
+    }
+    @Test
+    fun offlineStartupAllowsTypingAndRetryUsesLatestInputAndUpdatedCatalog() {
+        val source = sampleSource().apply {
+            beforeCatalog = { error("offline") }
+            values = mapOf("EUR" to "0.8".toBigDecimal())
+        }
+        var time = java.time.Instant.parse("2026-01-01T23:59:00Z")
+        val clock = object : java.time.Clock() {
+            override fun instant() = time
+            override fun getZone() = java.time.ZoneOffset.UTC
+            override fun withZone(zone: java.time.ZoneId) = this
+        }
+        lateinit var model: ConversionViewModel
+        compose.setContent {
+            model = androidx.compose.runtime.remember {
+                ConversionViewModel(androidx.lifecycle.SavedStateHandle(),
+                    com.example.ratewise.rates.RateRepository(source, clock), Locale.US)
+            }
+            RatewiseTheme { CurrencySelectionScreen(model = model) }
+        }
+        val first = compose.onNode(hasContentDescription("First amount", substring = true))
+        val second = compose.onNode(hasContentDescription("Second amount", substring = true))
+        first.performTextReplacement("20")
+        compose.runOnIdle { source.beforeCatalog = {} }
+        compose.onNodeWithText("Retry").performClick()
+        compose.runOnIdle {
+            model.select(Position.First, "USD")
+            model.select(Position.Second, "EUR")
+        }
+        second.assertTextContains("16.00")
+        compose.runOnIdle {
+            time = time.plusSeconds(60)
+            source.beforeQuotes = { error("offline") }
+        }
+        first.performTextReplacement("10")
+        second.assertTextContains("")
+        compose.runOnIdle {
+            source.beforeQuotes = {}
+            source.currencies = listOf(Currency("USD"), Currency("JPY"))
+            time = time.plusSeconds(86400)
+        }
+        compose.onNodeWithText("Retry").performClick()
+        first.assertTextContains("10")
+        compose.onNodeWithContentDescription("Second, Select currency").performClick()
+        row("Japanese Yen (JPY)").assertIsDisplayed()
+        row("Euro (EUR)").assertDoesNotExist()
+    }
     @Test
     fun longAmountsKeepTheSymbolAtTheTrailingEdgeAndScrollWithoutValidationOnFocus() {
         val direction = mutableStateOf(LayoutDirection.Ltr)
