@@ -1,6 +1,10 @@
 package com.example.ratewise.ui.components
 
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -12,6 +16,12 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import com.example.ratewise.R
+import com.example.ratewise.ui.theme.RatewiseTheme
 
 @Composable
 fun ChoiceList(
@@ -33,6 +43,18 @@ fun ChoiceList(
     ) {
         val initial = selectedId ?: choices.firstOrNull { it.available }?.id
         val focus = remember { FocusRequester() }
+        if (initial == null) {
+            Text(
+                text = stringResource(R.string.no_currencies_available),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .padding(RatewiseTheme.dimensions.controlInset)
+                    .semantics { liveRegion = LiveRegionMode.Polite }
+                    .focusRequester(focus)
+                    .focusable()
+            )
+        }
         choices.forEach { choice ->
             ChoiceRow(
                 choice,
@@ -42,7 +64,7 @@ fun ChoiceList(
             )
         }
         LaunchedEffect(expanded, initial) {
-            if (expanded && initial != null) focus.requestFocus()
+            if (expanded) focus.requestFocus()
         }
     }
 }

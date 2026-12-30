@@ -31,12 +31,14 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -49,7 +51,9 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasNoClickAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isPopup
@@ -645,5 +649,41 @@ class SelectorTest {
         compose.onNodeWithContentDescription("From, US Dollar (USD)").assertExists()
         compose.onNodeWithContentDescription("To, Peso (ARS)").assertIsFocused()
         assertEquals("Only user selections are reported", listOf("EUR", "ARS"), selections)
+    }
+
+    @Test
+    fun emptyListFocusesOnlyTheStatusAndDismissesWithoutSelecting() {
+        val selections = mutableListOf<String>()
+        compose.setContent { CurrencyPair(from = null, choices = emptyList(), onSelect = selections::add) }
+        compose.onNodeWithTag("To").performClick()
+        val status = compose.onNodeWithText("No currencies available")
+        status.assertIsDisplayed().assertIsFocused().assert(hasNoClickAction())
+        status.assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+        compose.onAllNodes(hasAnyAncestor(isPopup()) and hasClickAction()).assertCountEquals(0)
+        status.performKeyInput { pressKey(Key.Enter) }
+        compose.onNode(isPopup()).assertExists()
+        status.performKeyInput { pressKey(Key.Escape) }
+        compose.onNode(isPopup()).assertDoesNotExist()
+        compose.onNodeWithContentDescription("To, Select currency").assertIsFocused()
+        assertEquals("No available selections", emptyList<String>(), selections)
+    }
+
+    @Test
+    fun disabledListKeepsItsRowsBelowTheFocusedStatus() {
+        val selections = mutableListOf<String>()
+        val choices = listOf(Choice("USD", "US Dollar", "USD"))
+        compose.setContent { CurrencyPair(choices = choices, onSelect = selections::add) }
+        compose.onNodeWithTag("To").performClick()
+        val status = compose.onNodeWithText("No currencies available").assertIsDisplayed().assertIsFocused()
+        val row = option("US Dollar (USD)").assertIsDisplayed().assertIsNotEnabled()
+        assertTrue("Status precedes disabled rows",
+            status.getUnclippedBoundsInRoot().bottom <= row.getUnclippedBoundsInRoot().top)
+        row.performTouchInput { click() }
+        compose.onNode(isPopup()).assertExists()
+        pressBack()
+        compose.onNode(isPopup()).assertDoesNotExist()
+        compose.onNodeWithContentDescription("From, US Dollar (USD)").assertExists()
+        compose.onNodeWithContentDescription("To, Select currency").assertIsFocused()
+        assertEquals("No available selections", emptyList<String>(), selections)
     }
 }
