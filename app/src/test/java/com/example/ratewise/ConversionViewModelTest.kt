@@ -112,4 +112,27 @@ class ConversionViewModelTest {
         gate.complete(Unit)
         assertEquals("1250.00", model.state.value.conversion.display(Position.Second))
     }
+
+    @Test
+    fun switchingProvidersRejectsLateQuotesAndCatalogs() {
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        source.beforeQuotes = { gate.await() }
+        val model = editor()
+        model.select(Position.First, "USD")
+        model.select(Position.Second, "EUR")
+        model.edit(Position.Second, "10")
+        val other = FixedSource("other", listOf(Currency("USD"), Currency("EUR")),
+            mapOf("EUR" to "0.50".toBigDecimal()))
+        model.replaceRepository(RateRepository(other))
+        assertEquals("20.00", model.state.value.conversion.result)
+        gate.complete(Unit)
+        assertEquals("20.00", model.state.value.conversion.result)
+        val catalogGate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        source.beforeCatalog = { catalogGate.await() }
+        model.replaceRepository(RateRepository(source))
+        model.replaceRepository(RateRepository(other))
+        catalogGate.complete(Unit)
+        assertEquals(setOf("USD", "EUR"), model.state.value.currencies.keys)
+        assertEquals("20.00", model.state.value.conversion.result)
+    }
 }

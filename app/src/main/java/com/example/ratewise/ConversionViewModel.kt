@@ -19,7 +19,7 @@ data class EditorState(
 
 class ConversionViewModel(
     private val saved: SavedStateHandle,
-    private val repository: RateRepository,
+    private var repository: RateRepository,
     private val locale: Locale
 ) : ViewModel() {
     private val current = MutableStateFlow(EditorState())
@@ -39,12 +39,20 @@ class ConversionViewModel(
         retry()
     }
 
+    fun replaceRepository(next: RateRepository) {
+        repository = next
+        current.value = EditorState(conversion.copy(open = null, result = "", status = Status.Incomplete))
+        retry()
+    }
+
     fun retry() {
         if (current.value.loadingCatalog) return
         revision++
         current.value = current.value.copy(loadingCatalog = true, conversion = conversion.copy(result = ""))
         viewModelScope.launch {
-            val catalog = repository.catalog()
+            val owner = repository
+            val catalog = owner.catalog()
+            if (owner !== repository) return@launch
             current.value = current.value.copy(currencies = catalog, loadingCatalog = false)
             if (catalog.isEmpty()) return@launch
             val pair = restored?.let { CurrencyPair.restore(it.first, it.second, catalog.keys) }

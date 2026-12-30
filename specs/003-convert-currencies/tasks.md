@@ -88,10 +88,10 @@ midnight. Require refresh or unavailability and successful retry with the latest
 **Independent test** — Replace 0.80 EUR per USD with 0.50 on the same day.
 Converting 10 EUR must yield 20.00 USD without calling Frankfurter.
 
-- [ ] T033 [P] [US3] Run identical catalog, decimal conversion and UTC reuse cases against two controlled providers in app/src/test/java/com/example/ratewise/rates/SourceIsolationTest.kt. Assert separate snapshots and no live requests.
-- [ ] T034 [P] [US3] Test a source change while the old request is pending in app/src/test/java/com/example/ratewise/ConversionViewModelTest.kt. Verify the previous completion cannot replace the new result or choices.
-- [ ] T035 [US3] Complete any missing isolation in app/src/main/java/com/example/ratewise/rates/RateRepository.kt and app/src/main/java/com/example/ratewise/ConversionViewModel.kt per specs/003-convert-currencies/data-model.md — Catalog.sourceId and Rate.sourceId. Invalidate previous results, revalidate selections and reuse only matching snapshots. Retain passing behavior without adding a provider picker.
-- [ ] T036 [US3] Verify both source substitutions through the same editor in app/src/androidTest/java/com/example/ratewise/CurrencySelectionScreenTest.kt with injected dependencies. Check SC-005 including retry and late responses.
+- [X] T033 [P] [US3] Run identical catalog, decimal conversion and UTC reuse cases against two controlled providers in app/src/test/java/com/example/ratewise/rates/SourceIsolationTest.kt. Assert separate snapshots and no live requests.
+- [X] T034 [P] [US3] Test a source change while the old request is pending in app/src/test/java/com/example/ratewise/ConversionViewModelTest.kt. Verify the previous completion cannot replace the new result or choices.
+- [X] T035 [US3] Complete any missing isolation in app/src/main/java/com/example/ratewise/rates/RateRepository.kt and app/src/main/java/com/example/ratewise/ConversionViewModel.kt per specs/003-convert-currencies/data-model.md — Catalog.sourceId and Rate.sourceId. Invalidate previous results, revalidate selections and reuse only matching snapshots. Retain passing behavior without adding a provider picker.
+- [X] T036 [US3] Verify both source substitutions through the same editor in app/src/androidTest/java/com/example/ratewise/CurrencySelectionScreenTest.kt with injected dependencies. Check SC-005 including retry and late responses.
 
 ## Phase 6 — Polish and cross-cutting checks
 

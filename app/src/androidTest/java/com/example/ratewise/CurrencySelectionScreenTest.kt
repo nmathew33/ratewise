@@ -320,6 +320,41 @@ class CurrencySelectionLayoutTest {
     @get:Rule
     val compose = createComposeRule()
     @Test
+    fun editorSupportsReplacementAndRetryWithoutAcceptingLateReplies() {
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val original = sampleSource().apply {
+            values = mapOf("EUR" to "0.80".toBigDecimal())
+            beforeQuotes = { gate.await() }
+        }
+        val other = FixedSource("alternative", original.currencies, mapOf("EUR" to "0.50".toBigDecimal()))
+        lateinit var model: ConversionViewModel
+        compose.setContent {
+            model = androidx.compose.runtime.remember {
+                ConversionViewModel(androidx.lifecycle.SavedStateHandle(), RateRepository(original), Locale.US).apply {
+                    select(Position.First, "USD")
+                    select(Position.Second, "EUR")
+                }
+            }
+            RatewiseTheme { CurrencySelectionScreen(model = model) }
+        }
+        val first = compose.onNodeWithContentDescription("First amount, USD")
+        val second = compose.onNodeWithContentDescription("Second amount, EUR")
+        second.performTextReplacement("10")
+        compose.onNodeWithText("Loading rates").assertIsDisplayed()
+        compose.runOnIdle {
+            other.beforeQuotes = { error("offline") }
+            model.replaceRepository(RateRepository(other))
+        }
+        compose.runOnIdle { other.beforeQuotes = {} }
+        compose.onNodeWithText("Retry").performClick()
+        first.assertTextContains("20.00")
+        compose.runOnIdle { gate.complete(Unit) }
+        first.assertTextContains("20.00")
+        compose.runOnIdle { model.replaceRepository(RateRepository(original)) }
+        first.assertTextContains("12.50")
+        second.assertTextContains("10")
+    }
+    @Test
     fun delayedOfflineRestoreKeepsLowerTextAndReordersBothMenusOnLocaleChange() {
         val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
         val catalog = com.example.ratewise.rates.fixture("currencies").use { parseCatalog(it) }
