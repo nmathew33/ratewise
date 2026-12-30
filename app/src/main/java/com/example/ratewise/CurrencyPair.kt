@@ -17,4 +17,14 @@ data class CurrencyPair(val from: Currency? = null, val to: Currency? = null) {
             Role.To -> copy(to = currency)
         }
     }
+
+    companion object {
+        fun restore(fromCode: String?, toCode: String?): CurrencyPair {
+            val from = Currency.entries.find { it.name == fromCode }
+            val to = Currency.entries.find { it.name == toCode }
+            if (from?.name != fromCode || to?.name != toCode) return CurrencyPair()
+            if (from == to) return CurrencyPair()
+            return CurrencyPair(from, to)
+        }
+    }
 }

@@ -48,4 +48,23 @@ class CurrencyPairTest {
         assertEquals(false, updated.isAvailable(Role.From, Currency.EUR))
         assertEquals(updated, updated.select(Role.To, Currency.EUR))
     }
+
+    @Test
+    fun validCodesRestoreEmptyPartialAndCompletePairsInRoleOrder() {
+        assertEquals(CurrencyPair(to = Currency.EUR), CurrencyPair.restore(null, "EUR"))
+        assertEquals(CurrencyPair(from = Currency.USD), CurrencyPair.restore("USD", null))
+        assertEquals(CurrencyPair(Currency.USD, Currency.ARS), CurrencyPair.restore("USD", "ARS"))
+        assertEquals(CurrencyPair(), CurrencyPair.restore(null, null))
+    }
+
+    @Test
+    fun anUnknownCodeInEitherRoleClearsTheEntirePair() {
+        assertEquals(CurrencyPair(), CurrencyPair.restore("XYZ", "ARS"))
+        assertEquals(CurrencyPair(), CurrencyPair.restore("USD", "XYZ"))
+    }
+
+    @Test
+    fun restoringDuplicateCodesClearsBothRoles() {
+        assertEquals(CurrencyPair(), CurrencyPair.restore("USD", "USD"))
+    }
 }
