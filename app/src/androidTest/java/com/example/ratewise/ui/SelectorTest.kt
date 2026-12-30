@@ -32,6 +32,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
@@ -43,6 +44,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -300,5 +302,55 @@ class SelectorTest {
     @Test
     fun dismissingPopulatedToRestoresFocusWithoutSelecting() {
         checkDismissals("EUR", "Euro (EUR)")
+    }
+
+    @Test
+    fun choosingEuroReportsOneIdAndChangesOnlyTo() {
+        val selections = mutableListOf<String>()
+        compose.setContent { CurrencyPair(onSelect = selections::add) }
+        compose.onNodeWithTag("To").performClick()
+        option("Euro (EUR)").performClick()
+        assertEquals("One destination ID", listOf("EUR"), selections)
+        compose.onNode(isPopup()).assertDoesNotExist()
+        compose.onNodeWithContentDescription("From, US Dollar (USD)").assertExists()
+        compose.onNodeWithContentDescription("To, Euro (EUR)").assertIsFocused()
+    }
+
+    @Test
+    fun reselectingEuroReportsItOnceAndRestoresFocusWithoutChangingEitherValue() {
+        val selections = mutableListOf<String>()
+        compose.setContent { CurrencyPair(to = "EUR", onSelect = selections::add) }
+        compose.onNodeWithTag("To").performClick()
+        option("Euro (EUR)").performClick()
+        assertEquals("Reselection", listOf("EUR"), selections)
+        compose.onNode(isPopup()).assertDoesNotExist()
+        compose.onNodeWithContentDescription("From, US Dollar (USD)").assertExists()
+        compose.onNodeWithContentDescription("To, Euro (EUR)").assertIsFocused()
+    }
+
+    @Test
+    fun translatedChoiceWithoutCodeReportsItsStableIdWhenSelectingFrom() {
+        val selections = mutableListOf<String>()
+        val choices = listOf(Choice("JPY", "円"), Choice("EUR", "Euro", "EUR"))
+        compose.setContent { CurrencyPair(from = null, to = "EUR", choices = choices, onSelect = selections::add) }
+        compose.onNodeWithTag("From").performClick()
+        option("円").performClick()
+        assertEquals("Stable identifier", listOf("JPY"), selections)
+        compose.onNode(isPopup()).assertDoesNotExist()
+        compose.onNodeWithContentDescription("From, 円").assertIsFocused()
+        compose.onNodeWithContentDescription("To, Euro (EUR)").assertExists()
+    }
+
+    @Test
+    fun pressingUnavailableDollarLeavesToOpenWithoutReportingAnId() {
+        val selections = mutableListOf<String>()
+        compose.setContent { CurrencyPair(onSelect = selections::add) }
+        compose.onNodeWithTag("To").performClick()
+        option("US Dollar (USD)").assertIsNotEnabled().performTouchInput { click() }
+        option("US Dollar (USD)").performClick()
+        assertEquals("Disabled row events", emptyList<String>(), selections)
+        compose.onNode(isPopup()).assertExists()
+        compose.onNodeWithContentDescription("From, US Dollar (USD)").assertExists()
+        compose.onNodeWithContentDescription("To, Select currency").assertExists()
     }
 }

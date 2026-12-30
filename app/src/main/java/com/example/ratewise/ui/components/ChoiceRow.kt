@@ -37,7 +37,7 @@ fun ChoiceRow(
     val codeColor = if (choice.available) colors.onSurfaceVariant else RatewiseTheme.disabled
     DropdownMenuItem(
         enabled = choice.available,
-        onClick = {},
+        onClick = { if (choice.available) onSelect(choice.id) },
         modifier = modifier.semantics {
             contentDescription = choice.displayLabel
             if (!choice.available) stateDescription = unavailable
