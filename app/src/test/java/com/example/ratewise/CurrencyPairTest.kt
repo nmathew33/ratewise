@@ -6,21 +6,21 @@ import org.junit.Test
 class CurrencyPairTest {
     @Test
     fun choosingToFirstLeavesFromEmpty() {
-        assertEquals(CurrencyPair(to = Currency.EUR), CurrencyPair().select(Role.To, Currency.EUR))
+        assertEquals(CurrencyPair(second = Currency.EUR), CurrencyPair().select(Role.To, Currency.EUR))
     }
 
     @Test
     fun choosingFromFirstLeavesToEmpty() {
-        assertEquals(CurrencyPair(from = Currency.USD), CurrencyPair().select(Role.From, Currency.USD))
+        assertEquals(CurrencyPair(first = Currency.USD), CurrencyPair().select(Role.From, Currency.USD))
     }
 
     @Test
     fun allSixDistinctPairsCanBeChosenInEitherOrder() {
-        for (from in Currency.entries) for (to in Currency.entries) {
-            if (from == to) continue
-            val expected = CurrencyPair(from, to)
-            assertEquals("From first", expected, CurrencyPair().select(Role.From, from).select(Role.To, to))
-            assertEquals("To first", expected, CurrencyPair().select(Role.To, to).select(Role.From, from))
+        for (first in Currency.entries) for (second in Currency.entries) {
+            if (first == second) continue
+            val expected = CurrencyPair(first, second)
+            assertEquals("From first", expected, CurrencyPair().select(Role.From, first).select(Role.To, second))
+            assertEquals("To first", expected, CurrencyPair().select(Role.To, second).select(Role.From, first))
         }
     }
 
@@ -51,8 +51,8 @@ class CurrencyPairTest {
 
     @Test
     fun validCodesRestoreEmptyPartialAndCompletePairsInRoleOrder() {
-        assertEquals(CurrencyPair(to = Currency.EUR), CurrencyPair.restore(null, "EUR"))
-        assertEquals(CurrencyPair(from = Currency.USD), CurrencyPair.restore("USD", null))
+        assertEquals(CurrencyPair(second = Currency.EUR), CurrencyPair.restore(null, "EUR"))
+        assertEquals(CurrencyPair(first = Currency.USD), CurrencyPair.restore("USD", null))
         assertEquals(CurrencyPair(Currency.USD, Currency.ARS), CurrencyPair.restore("USD", "ARS"))
         assertEquals(CurrencyPair(), CurrencyPair.restore(null, null))
     }

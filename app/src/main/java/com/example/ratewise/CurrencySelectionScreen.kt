@@ -19,31 +19,31 @@ import com.example.ratewise.ui.theme.RatewiseTheme
 @Composable
 fun CurrencySelectionScreen(modifier: Modifier = Modifier) {
     var pair by rememberSaveable(stateSaver = pairSaver) { mutableStateOf(CurrencyPair()) }
-    var openRole by remember { mutableStateOf<Role?>(null) }
+    var openPosition by remember { mutableStateOf<Role?>(null) }
     val dimensions = RatewiseTheme.dimensions
     Column(
         modifier.padding(dimensions.pageInset),
         verticalArrangement = Arrangement.spacedBy(dimensions.groupGap)
     ) {
-        for (role in Role.entries) {
+        for (position in Role.entries) {
             LabeledSelector(
-                label = stringResource(if (role == Role.From) R.string.currency_from else R.string.currency_to),
+                label = stringResource(if (position == Role.From) R.string.currency_from else R.string.currency_to),
                 prompt = stringResource(R.string.select_currency),
                 choices = Currency.entries.map { currency ->
                     Choice(
                         id = currency.name,
                         name = currency.displayName(),
                         code = currency.name,
-                        available = pair.isAvailable(role, currency)
+                        available = pair.isAvailable(position, currency)
                     )
                 },
-                selectedId = (if (role == Role.From) pair.from else pair.to)?.name,
-                expanded = openRole == role,
-                onOpen = { openRole = role },
-                onDismiss = { openRole = null },
+                selectedId = (if (position == Role.From) pair.first else pair.second)?.name,
+                expanded = openPosition == position,
+                onOpen = { openPosition = position },
+                onDismiss = { openPosition = null },
                 onSelect = { code ->
-                    pair = pair.select(role, Currency.valueOf(code))
-                    openRole = null
+                    pair = pair.select(position, Currency.valueOf(code))
+                    openPosition = null
                 }
             )
         }
@@ -60,6 +60,6 @@ private fun Currency.displayName() = stringResource(
 )
 
 private val pairSaver = listSaver<CurrencyPair, String?>(
-    save = { listOf(it.from?.name, it.to?.name) },
+    save = { listOf(it.first?.name, it.second?.name) },
     restore = { CurrencyPair.restore(it[0], it[1]) }
 )
