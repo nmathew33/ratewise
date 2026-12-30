@@ -28,17 +28,33 @@ Unit tests run locally on the JVM and require no Android device.
 
 ## Run Android instrumented tests
 
-Run these tests only when explicitly asked by the user and an already connected
-Android device or emulator running API 36 or higher. Leave emulator startup
+Run these tests only when explicitly asked by the user and only when an Android
+device or emulator running API 36 or higher is already connected. Leave emulator startup
 and shutdown to the user.
 
 ```sh
 ./gradlew :app:connectedDebugAndroidTest
 ```
 
-## Before committing
+## When to run tests
 
 Follow the [Ratewise constitution](.specify/memory/constitution.md).
-Both test suites must pass before every commit. If a check is blocked,
-report which check could not run and why, then defer the commit.
-[design-system.md](specs/002-design-system/checklists/design-system.md)
+Documentation-only changes are exempt from automated testing at every stage.
+
+- At Red and Green, run all JVM unit tests. For UI behavior changes, also run
+  the affected instrumented tests. At Red, confirm the new test fails for
+  the expected reason. At Green, confirm all required tests pass.
+- Before and after each refactoring step, run all JVM unit tests and the
+  affected instrumented tests.
+- Before every code commit, all JVM unit tests and all instrumented tests
+  covering behavior the change could affect must pass.
+- For shared UI infrastructure changes, such as themes or shared controls,
+  run the full instrumented suite at each of the above stages.
+- Before marking a feature complete, merging, or releasing, all JVM unit
+  tests and the full instrumented suite must pass.
+
+If a required check is blocked, report which check could not run and why.
+Defer the affected commit, feature completion, merge, or release until the
+required checks pass.
+
+[Design system checklist](specs/002-design-system/checklists/design-system.md)
