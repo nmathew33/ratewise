@@ -6,6 +6,61 @@
 - [Components](../specs/002-design-system/contracts/components.md) defines the selector, list and row, including their states and accessibility behavior.
 - [Verification guide](../specs/002-design-system/quickstart.md) explains how to check the examples and record results.
 
+## Tokens
+
+Wrap content in `RatewiseTheme`. Use the roles below for their stated purposes. The linked Kotlin definitions own the values.
+
+### Colors
+
+[Color definitions](../app/src/main/java/com/example/ratewise/ui/theme/Color.kt) · [Theme mappings](../app/src/main/java/com/example/ratewise/ui/theme/Theme.kt) · [Contrast checks](../app/src/test/java/com/example/ratewise/ui/ThemeContrastTest.kt)
+
+Use `MaterialTheme.colorScheme` inside the theme. Use the same five foregrounds on each of Canvas, Surface and Selected fill in either theme. Check actual rendered colors during interaction. Keep text opaque.
+
+| Role | Light | Dark | Use |
+| --- | --- | --- | --- |
+| Canvas | #F4F7F8 | #1B202B | `background` behind the pair |
+| Surface | #FFFFFF | #242834 | `surface` behind the selector and menu |
+| Selected fill | #D9F4F3 | #193E43 | `secondaryContainer` behind a checked row |
+| Ink | #202633 | #F5F7FA | `onSurface` for the currency name |
+| Muted | #4D5A67 | #C0CAD4 | `onSurfaceVariant` for role, code and empty prompt |
+| Accent | #006D70 | #59D2D5 | `primary` for the focus ring, chevron and checkmark |
+| Outline | #677884 | #90A0B2 | `outline` for the control boundary |
+| Disabled | #596774 | #A5B1C0 | `LightDisabled` or `DarkDisabled` for unavailable names, codes and status |
+
+The text roles Ink, Muted and Disabled require at least 4.5:1 contrast. Accent and Outline require at least 3:1 for indicators and boundaries.
+
+### Typography
+
+Use [Ratewise typography](../app/src/main/java/com/example/ratewise/ui/theme/Type.kt) through `MaterialTheme.typography`. Sizes and line heights use sp with the system sans-serif family.
+
+| Role | Style | Size / line height | Weight | Use |
+| --- | --- | --- | --- | --- |
+| Title | `titleLarge` | 24 / 32 | 600 | Reference section heading |
+| Label | `labelMedium` | 14 / 20 | 500 | From or To above the value |
+| Value | `bodyLarge` | 18 / 26 | 600 | Argentine Peso |
+| Code | `labelSmall` | 14 / 20 | 500 | (ARS) as one left-to-right unit |
+| Supporting | `bodySmall` | 14 / 20 | 400 | Select currency or Unavailable |
+
+### Layout and interaction
+
+Read [dimensions](../app/src/main/java/com/example/ratewise/ui/theme/Dimensions.kt) through `RatewiseTheme.dimensions`. Use logical start and end alignment. Allow text to grow vertically. At 320 dp after system insets, the page padding leaves 280 dp for each selector and its menu.
+
+| Role | Value | Use |
+| --- | --- | --- |
+| `inlineGap` | 8 dp | Between name and code or text and indicator |
+| `labelGap` | 4 dp | Between the role and its value |
+| `controlInset` | 16 dp | Inside the selector and each row |
+| `groupGap` | 12 dp | Between From and To |
+| `pageInset` | 20 dp | On each side of the page after system insets |
+| `minimumTarget` | 48 dp | Minimum action width and height |
+| `controlRadius` | 12 dp | Selector and menu corners |
+| `rowRadius` | 8 dp | Selected row and row focus outline |
+| `boundary` | 1 dp | Resting selector border |
+| `focusRing` | 2 dp | Accent outline for keyboard focus |
+| `surfaceElevation` | 0 dp | Resting selector |
+| `menuElevation` | 4 dp | Menu shadow above the controls |
+| `indicatorSize` | 20 dp | Chevron or checkmark inside its parent target |
+
 ## Change record
 
 Use one record per shared change or styling exception. Link the affected tokens or components and update the corresponding examples and usage guidance.
