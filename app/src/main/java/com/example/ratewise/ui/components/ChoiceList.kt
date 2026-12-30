@@ -41,30 +41,40 @@ fun ChoiceList(
             escape
         }
     ) {
-        val initial = selectedId ?: choices.firstOrNull { it.available }?.id
-        val focus = remember { FocusRequester() }
-        if (initial == null) {
-            Text(
-                text = stringResource(R.string.no_currencies_available),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .padding(RatewiseTheme.dimensions.controlInset)
-                    .semantics { liveRegion = LiveRegionMode.Polite }
-                    .focusRequester(focus)
-                    .focusable()
-            )
-        }
-        choices.forEach { choice ->
-            ChoiceRow(
-                choice,
-                selected = choice.id == selectedId,
-                onSelect = onSelect,
-                modifier = if (choice.id == initial) Modifier.focusRequester(focus) else Modifier
-            )
-        }
-        LaunchedEffect(expanded, initial) {
-            if (expanded) focus.requestFocus()
-        }
+        ChoiceListContent(choices, selectedId, expanded, onSelect)
+    }
+}
+
+@Composable
+internal fun ChoiceListContent(
+    choices: List<Choice>,
+    selectedId: String?,
+    expanded: Boolean,
+    onSelect: (String) -> Unit
+) {
+    val initial = selectedId ?: choices.firstOrNull { it.available }?.id
+    val focus = remember { FocusRequester() }
+    if (initial == null) {
+        Text(
+            text = stringResource(R.string.no_currencies_available),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .padding(RatewiseTheme.dimensions.controlInset)
+                .semantics { liveRegion = LiveRegionMode.Polite }
+                .focusRequester(focus)
+                .focusable()
+        )
+    }
+    choices.forEach { choice ->
+        ChoiceRow(
+            choice,
+            selected = choice.id == selectedId,
+            onSelect = onSelect,
+            modifier = if (choice.id == initial) Modifier.focusRequester(focus) else Modifier
+        )
+    }
+    LaunchedEffect(expanded, initial) {
+        if (expanded) focus.requestFocus()
     }
 }

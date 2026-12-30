@@ -3,6 +3,7 @@ package com.example.ratewise.ui.components
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
@@ -43,7 +44,8 @@ fun ChoiceRow(
     choice: Choice,
     selected: Boolean,
     onSelect: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    interactionSource: MutableInteractionSource? = null
 ) {
     val unavailable = stringResource(R.string.choice_unavailable)
     val colors = MaterialTheme.colorScheme
@@ -56,6 +58,7 @@ fun ChoiceRow(
     var focused by remember { mutableStateOf(false) }
     val ring = if (focused) Modifier.border(dimensions.focusRing, colors.primary, shape) else Modifier
     DropdownMenuItem(
+        interactionSource = interactionSource,
         trailingIcon = if (selected) ({ Checkmark() }) else null,
         contentPadding = PaddingValues(dimensions.controlInset),
         enabled = choice.available,

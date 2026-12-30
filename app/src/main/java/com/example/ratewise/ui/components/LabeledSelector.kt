@@ -2,6 +2,7 @@ package com.example.ratewise.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,10 +51,7 @@ fun LabeledSelector(
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val dimensions = RatewiseTheme.dimensions
     val selected = choices.firstOrNull { it.id == selectedId }
-    val value = selected?.displayLabel ?: prompt
-    val expansion = stringResource(if (expanded) R.string.selector_expanded else R.string.selector_collapsed)
     val trigger = remember { FocusRequester() }
     var wasExpanded by remember { mutableStateOf(false) }
     val windowFocused = LocalWindowInfo.current.isWindowFocused
@@ -65,49 +63,67 @@ fun LabeledSelector(
             wasExpanded = false
         }
     }
-    var focused by remember { mutableStateOf(false) }
-    val colors = MaterialTheme.colorScheme
-    val border = if (focused) BorderStroke(dimensions.focusRing, colors.primary)
-        else BorderStroke(dimensions.boundary, colors.outline)
     var anchorWidth by remember { mutableIntStateOf(0) }
     Box {
-        OutlinedButton(
-            onClick = onOpen,
-            shape = RoundedCornerShape(dimensions.controlRadius),
-            border = border,
-            colors = ButtonDefaults.outlinedButtonColors(containerColor = colors.surface, contentColor = colors.primary),
-            modifier = modifier
-                .fillMaxWidth()
-                .onSizeChanged { anchorWidth = it.width }
-                .focusRequester(trigger)
-                .focusProperties { canFocus = true }
-                .onFocusChanged { focused = it.isFocused }
-                .semantics {
-                    contentDescription = "$label, $value"
-                    stateDescription = expansion
-                },
-            contentPadding = PaddingValues(dimensions.controlInset)
-        ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(dimensions.labelGap)
-            ) {
-                val type = MaterialTheme.typography
-                Text(label, style = type.labelMedium, color = colors.onSurfaceVariant)
-                if (selected == null) {
-                    Text(prompt, style = type.bodySmall, color = colors.onSurfaceVariant)
-                } else {
-                    Text(selected.name, style = type.bodyLarge, color = colors.onSurface)
-                    selected.code?.let { Text("($it)", style = type.labelSmall, color = colors.onSurfaceVariant) }
-                }
-            }
-            Spacer(Modifier.width(dimensions.inlineGap))
-            Chevron(expanded)
-        }
+        SelectorButton(
+            label, prompt, selected, expanded, onOpen,
+            modifier = modifier.onSizeChanged { anchorWidth = it.width }.focusRequester(trigger)
+        )
         ChoiceList(
             choices, selectedId, expanded, onDismiss, onSelect,
             modifier = Modifier.width(with(LocalDensity.current) { anchorWidth.toDp() })
         )
+    }
+}
+
+@Composable
+internal fun SelectorButton(
+    label: String,
+    prompt: String,
+    selected: Choice?,
+    expanded: Boolean,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+    interactionSource: MutableInteractionSource? = null
+) {
+    val dimensions = RatewiseTheme.dimensions
+    val value = selected?.displayLabel ?: prompt
+    val expansion = stringResource(if (expanded) R.string.selector_expanded else R.string.selector_collapsed)
+    var focused by remember { mutableStateOf(false) }
+    val colors = MaterialTheme.colorScheme
+    val border = if (focused) BorderStroke(dimensions.focusRing, colors.primary)
+        else BorderStroke(dimensions.boundary, colors.outline)
+    OutlinedButton(
+        onClick = onOpen,
+        interactionSource = interactionSource,
+        shape = RoundedCornerShape(dimensions.controlRadius),
+        border = border,
+        colors = ButtonDefaults.outlinedButtonColors(containerColor = colors.surface, contentColor = colors.primary),
+        modifier = modifier
+            .fillMaxWidth()
+            .focusProperties { canFocus = true }
+            .onFocusChanged { focused = it.isFocused }
+            .semantics {
+                contentDescription = "$label, $value"
+                stateDescription = expansion
+            },
+        contentPadding = PaddingValues(dimensions.controlInset)
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(dimensions.labelGap)
+        ) {
+            val type = MaterialTheme.typography
+            Text(label, style = type.labelMedium, color = colors.onSurfaceVariant)
+            if (selected == null) {
+                Text(prompt, style = type.bodySmall, color = colors.onSurfaceVariant)
+            } else {
+                Text(selected.name, style = type.bodyLarge, color = colors.onSurface)
+                selected.code?.let { Text("($it)", style = type.labelSmall, color = colors.onSurfaceVariant) }
+            }
+        }
+        Spacer(Modifier.width(dimensions.inlineGap))
+        Chevron(expanded)
     }
 }
 
