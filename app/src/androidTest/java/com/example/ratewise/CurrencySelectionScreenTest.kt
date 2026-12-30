@@ -125,4 +125,32 @@ class CurrencySelectionScreenTest {
     fun euroFirstForToAllowsBothOtherCurrencies() {
         checkPairs("To", "From", euro)
     }
+
+    @Test
+    fun changingEachRoleReleasesItsPreviousCurrency() {
+        choose("From", dollar)
+        choose("To", peso)
+        assertPair(dollar, peso)
+        choose("To", euro)
+        assertPair(dollar, euro)
+        control("From").performClick()
+        option(euro).assertIsNotEnabled()
+        option(peso).assertIsEnabled().performClick()
+        assertPair(peso, euro)
+        control("To").performClick()
+        option(peso).assertIsNotEnabled()
+        option(dollar).assertIsEnabled()
+        pressBack()
+        assertPair(peso, euro)
+    }
+
+    @Test
+    fun reselectingEitherCurrencyClosesTheMenuWithoutChangingThePair() {
+        choose("From", dollar)
+        choose("To", peso)
+        choose("To", peso)
+        assertPair(dollar, peso)
+        choose("From", dollar)
+        assertPair(dollar, peso)
+    }
 }

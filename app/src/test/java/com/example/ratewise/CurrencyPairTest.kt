@@ -30,4 +30,22 @@ class CurrencyPairTest {
         assertEquals(pair, pair.select(Role.From, Currency.ARS))
         assertEquals(pair, pair.select(Role.To, Currency.USD))
     }
+
+    @Test
+    fun replacingFromReleasesItsPreviousCurrencyAndReselectionPreservesThePair() {
+        val updated = CurrencyPair(Currency.USD, Currency.ARS).select(Role.From, Currency.EUR)
+        assertEquals(CurrencyPair(Currency.EUR, Currency.ARS), updated)
+        assertEquals(true, updated.isAvailable(Role.To, Currency.USD))
+        assertEquals(false, updated.isAvailable(Role.To, Currency.EUR))
+        assertEquals(updated, updated.select(Role.From, Currency.EUR))
+    }
+
+    @Test
+    fun replacingToReleasesItsPreviousCurrencyAndReselectionPreservesThePair() {
+        val updated = CurrencyPair(Currency.USD, Currency.ARS).select(Role.To, Currency.EUR)
+        assertEquals(CurrencyPair(Currency.USD, Currency.EUR), updated)
+        assertEquals(true, updated.isAvailable(Role.From, Currency.ARS))
+        assertEquals(false, updated.isAvailable(Role.From, Currency.EUR))
+        assertEquals(updated, updated.select(Role.To, Currency.EUR))
+    }
 }
