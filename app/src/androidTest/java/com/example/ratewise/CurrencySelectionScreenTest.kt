@@ -180,4 +180,28 @@ class CurrencySelectionScreenTest {
             assertPair(from, to)
         }
     }
+
+    @Test
+    fun recreationPreservesToWhenFromIsEmpty() {
+        choose("To", euro)
+        compose.activityRule.scenario.recreate()
+        assertPair(prompt, euro)
+    }
+
+    @Test
+    fun recreationRetainsBothCurrenciesInTheirOriginalRoles() {
+        choose("From", dollar)
+        choose("To", peso)
+        compose.activityRule.scenario.recreate()
+        assertPair(dollar, peso)
+    }
+
+    @Test
+    fun recreationClosesTheMenuAndPreservesFrom() {
+        choose("From", dollar)
+        control("To").performClick()
+        compose.onNode(isPopup()).assertExists()
+        compose.activityRule.scenario.recreate()
+        assertPair(dollar, prompt)
+    }
 }

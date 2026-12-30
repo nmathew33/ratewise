@@ -7,6 +7,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -16,7 +18,7 @@ import com.example.ratewise.ui.theme.RatewiseTheme
 
 @Composable
 fun CurrencySelectionScreen(modifier: Modifier = Modifier) {
-    var pair by remember { mutableStateOf(CurrencyPair()) }
+    var pair by rememberSaveable(stateSaver = pairSaver) { mutableStateOf(CurrencyPair()) }
     var openRole by remember { mutableStateOf<Role?>(null) }
     val dimensions = RatewiseTheme.dimensions
     Column(
@@ -55,4 +57,9 @@ private fun Currency.displayName() = stringResource(
         Currency.ARS -> R.string.ars
         Currency.EUR -> R.string.eur
     }
+)
+
+private val pairSaver = listSaver<CurrencyPair, String?>(
+    save = { listOf(it.from?.name, it.to?.name) },
+    restore = { CurrencyPair.restore(it[0], it[1]) }
 )
