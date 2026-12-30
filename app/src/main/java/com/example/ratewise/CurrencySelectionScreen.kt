@@ -19,15 +19,15 @@ import com.example.ratewise.ui.theme.RatewiseTheme
 @Composable
 fun CurrencySelectionScreen(modifier: Modifier = Modifier) {
     var pair by rememberSaveable(stateSaver = pairSaver) { mutableStateOf(CurrencyPair()) }
-    var openPosition by remember { mutableStateOf<Role?>(null) }
+    var openPosition by remember { mutableStateOf<Position?>(null) }
     val dimensions = RatewiseTheme.dimensions
     Column(
         modifier.padding(dimensions.pageInset),
         verticalArrangement = Arrangement.spacedBy(dimensions.groupGap)
     ) {
-        for (position in Role.entries) {
+        for (position in Position.entries) {
             LabeledSelector(
-                label = stringResource(if (position == Role.From) R.string.currency_from else R.string.currency_to),
+                label = stringResource(if (position == Position.First) R.string.currency_from else R.string.currency_to),
                 prompt = stringResource(R.string.select_currency),
                 choices = Currency.entries.map { currency ->
                     Choice(
@@ -37,7 +37,7 @@ fun CurrencySelectionScreen(modifier: Modifier = Modifier) {
                         available = pair.isAvailable(position, currency)
                     )
                 },
-                selectedId = (if (position == Role.From) pair.first else pair.second)?.name,
+                selectedId = (if (position == Position.First) pair.first else pair.second)?.name,
                 expanded = openPosition == position,
                 onOpen = { openPosition = position },
                 onDismiss = { openPosition = null },

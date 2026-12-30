@@ -2,19 +2,19 @@ package com.example.ratewise
 
 enum class Currency { USD, ARS, EUR }
 
-enum class Role { From, To }
+enum class Position { First, Second }
 
 data class CurrencyPair(val first: Currency? = null, val second: Currency? = null) {
-    fun isAvailable(position: Role, currency: Currency): Boolean = when (position) {
-        Role.From -> currency != second
-        Role.To -> currency != first
+    fun isAvailable(position: Position, currency: Currency): Boolean = when (position) {
+        Position.First -> currency != second
+        Position.Second -> currency != first
     }
 
-    fun select(position: Role, currency: Currency): CurrencyPair {
+    fun select(position: Position, currency: Currency): CurrencyPair {
         if (!isAvailable(position, currency)) return this
         return when (position) {
-            Role.From -> copy(first = currency)
-            Role.To -> copy(second = currency)
+            Position.First -> copy(first = currency)
+            Position.Second -> copy(second = currency)
         }
     }
 
