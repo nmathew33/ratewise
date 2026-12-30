@@ -55,3 +55,22 @@ Give 10 first-time users a requested pair and start timing when the screen appea
 Count unaided completions in the correct direction within 30 seconds. Then ask
 each user to identify the source and destination from the displayed pair.
 At least 9 of 10 must succeed on each measure. Record the counts separately.
+
+## Verification on 2026-12-30
+
+The debug build passed. All 39 JVM tests and 51 Android tests passed on a
+Pixel 6a emulator running API 37. The screen tests covered all six pairs,
+both starting roles, disabled rows, replacement, reselection, dismissal and
+activity recreation. The 320 dp layout passed in light and dark themes,
+LTR and RTL, at 100% and 200% text size.
+
+Direct taps on the installed APK confirmed empty controls on fresh launches,
+selection in both orders, disabled USD in To after choosing From USD,
+USD → ARS changing to USD → EUR and then ARS → EUR, released USD,
+reselection and Back dismissal. Android exposed role and value labels and
+the disabled row state. Recreation was verified by instrumented tests.
+
+- T028 remains open for a spoken-label check with TalkBack and a manual
+  rotation check. TalkBack was disabled and device settings were left unchanged.
+- T029 remains open because no first-time participants were available.
+  SC-001 timed completions and SC-004 direction identifications are unmeasured.
