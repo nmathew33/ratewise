@@ -4,7 +4,12 @@
 
 ### I. Red, Green, Refactor
 
-Every behavior change MUST follow the test-driven development cycle.
+Every behavior change MUST follow the test-driven development cycle. Developers MUST
+run all JVM unit tests at Red, at Green, and after every refactoring step. For UI
+behavior changes, developers MUST also run the affected instrumented tests at each
+of these points. Changes to shared UI infrastructure, such as themes or shared
+controls, MUST include the entire instrumented suite because they can affect every
+screen.
 
 1. **Red** — Write the simplest test that expresses the next required behavior. Run it
    first and confirm it fails because that behavior is missing or incorrect.
@@ -30,8 +35,9 @@ This separation lets reviewers verify the behavior change independently.
 
 Developers MUST use established refactoring patterns and identify each by its standard
 name, such as Extract Method or Rename Variable. Apply one refactoring at a time.
-Run the affected tests before and after each step. Prioritize removing duplication
-and making intent easier to understand.
+Before and after each step, developers MUST run all JVM unit tests and the affected
+instrumented tests. For shared UI infrastructure, all instrumented tests apply.
+Prioritize removing duplication and making intent easier to understand.
 
 ### V. Simple, Explicit Design
 
@@ -43,8 +49,15 @@ side effects so each behavior can be tested in isolation.
 ## Commit Discipline
 
 Developers MUST commit small, frequent changes as each logical unit of work is complete.
-All tests MUST pass before every commit. Each commit subject MUST identify the change
-as behavioral or structural and describe its purpose.
+Each commit subject MUST identify the change as behavioral or structural and describe
+its purpose.
+
+Before every code commit, all JVM unit tests and all instrumented tests covering
+behavior the change could affect MUST pass. Changes to shared UI infrastructure MUST
+pass the full instrumented suite. Documentation-only changes are exempt from automated
+testing.
+
+Examples of commit subjects
 
 - `Behavioral: reject ratings outside the supported range`
 - `Structural: extract rating validation into a dedicated method`
@@ -53,18 +66,21 @@ as behavioral or structural and describe its purpose.
 
 When work involves both structure and behavior, use this sequence.
 
-1. Run the existing tests to establish a passing baseline. Make one preparatory
-   refactoring at a time and rerun the affected tests after each step. Run the full
-   suite and commit the structural work.
-2. Start the behavior change with a failing test. Implement the smallest passing
-   change, run the full suite, and commit the behavior and its test together.
-3. Refactor the passing code one step at a time. Verify each step and commit each
-   completed structural change separately once all tests pass.
+1. Establish a passing baseline under Principle IV. Make one preparatory refactoring
+   at a time, verify each step, and commit the structural work separately.
+2. Follow Red and Green under Principle I. Commit the behavior and its test together.
+3. Refactor under Principle IV and commit each completed structural change separately.
+
+Each commit MUST meet the requirements in Commit Discipline. To catch regressions
+outside the changed area while keeping routine feedback fast, the full suite (all
+JVM unit tests and all instrumented tests) MUST pass before marking a feature complete,
+merging, or releasing. The documentation-only exemption applies throughout.
 
 ## Governance
 
 This constitution governs Ratewise development and code review. Reviewers MUST verify
-that each commit has a single purpose, identifies its change type, and passes all tests.
+that each commit has a single purpose, identifies its change type, and meets the applicable
+testing requirements.
 For behavioral changes, review the failing test and its passing result. For structural
 changes, check the test results before and after each refactoring.
 
@@ -76,4 +92,4 @@ Use semantic versioning. Increment the major version for incompatible changes or
 removals, the minor version for new principles or materially expanded requirements,
 and the patch version for clarifications that preserve the rules.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-29 | **Last Amended**: 2026-12-29
+**Version**: 2.0.0 | **Ratified**: 2026-12-29 | **Last Amended**: 2026-12-30
