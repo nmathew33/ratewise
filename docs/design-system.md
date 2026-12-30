@@ -2,6 +2,8 @@
 
 ## Reference
 
+- [Design system previews](../app/src/debug/java/com/example/ratewise/ui/DesignSystemPreviews.kt) show the same value and action with 16 dp and 20 dp insets in both themes.
+
 - [Foundations](../specs/002-design-system/contracts/foundations.md) defines the proposed colors, type, dimensions and layout rules.
 - [Components](../specs/002-design-system/contracts/components.md) defines the selector, list and row, including their states and accessibility behavior.
 - [Verification guide](../specs/002-design-system/quickstart.md) explains how to check the examples and record results.

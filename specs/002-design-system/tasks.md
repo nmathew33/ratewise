@@ -51,7 +51,7 @@
 - [X] T012 [US1] In app/src/androidTest/java/com/example/ratewise/ui/SelectorTest.kt, test a single inset override for a labeled value and an action under one theme. Measure the change from 16 to 20 dp on each side. Confirm the failure before T013.
 - [X] T013 [US1] Expose immutable dimensions in app/src/main/java/com/example/ratewise/ui/theme/Dimensions.kt through app/src/main/java/com/example/ratewise/ui/theme/Theme.kt. Make T012 pass. Add the remaining spacing, alignment, shape, border, elevation, indicator and target rules from specs/002-design-system/contracts/foundations.md with a failing test for each behavior.
 - [X] T014 [P] [US1] Document specs/002-design-system/data-model.md — Design token.permitted use and Design token.example in docs/design-system.md. Link each role to its single value definition and show the allowed foreground and background pairs in both themes.
-- [ ] T015 [P] [US1] Add a labeled value and action preview in app/src/debug/java/com/example/ratewise/ui/DesignSystemPreviews.kt in both modes. Show the shared inset override and verify that one change reaches both examples.
+- [X] T015 [P] [US1] Add a labeled value and action preview in app/src/debug/java/com/example/ratewise/ui/DesignSystemPreviews.kt in both modes. Show the shared inset override and verify that one change reaches both examples.
 
 **Checkpoint**: Verify the US1 examples against the guide before adding selectors.
 
