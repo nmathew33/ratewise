@@ -8,6 +8,22 @@
 - [Components](../specs/002-design-system/contracts/components.md) defines the selector, list and row, including their states and accessibility behavior.
 - [Verification guide](../specs/002-design-system/quickstart.md) explains how to check the examples and record results.
 
+## Reference coverage
+
+Open the [previews](../app/src/debug/java/com/example/ratewise/ui/DesignSystemPreviews.kt) in Android Studio. Select a group and compare its light and dark examples. Width is the usable page width after system insets. At 320 dp the page padding leaves 280 dp for content.
+
+| Group | Component and sample | States to inspect | Themes | Text | Direction | Page |
+| --- | --- | --- | --- | --- | --- | --- |
+| Spacing | Label, US Dollar and action | 16 dp and 20 dp insets | Both | 1× | LTR | 320 dp |
+| Selectors | To, prompt and Euro (EUR) | Empty, populated, expanded, pressed, focused | Both | 1× | LTR | 320 dp |
+| Choices | USD, ARS, EUR | Available, pressed, unavailable, selected, focused, selected with focus | Both | 1× | LTR | 320 dp |
+| Choices | Empty list or disabled USD | No currencies available, focused status | Both | 1× | LTR | 320 dp |
+| Layout | From and its row, translated US Dollar (USD) | Wrapped name, intact code, trailing indicators | Both | 1×, 2× | LTR, RTL | 320 dp |
+| Pairs | From above To | Empty, USD with To open, USD to ARS, reversed roles, 20 dp override | Both | 1× | LTR | 320 dp |
+| Pairs | SC-005, USD to EUR | To open, USD unavailable, EUR selected | Both | 1× | LTR | 320 dp |
+
+The [selector tests](../app/src/androidTest/java/com/example/ratewise/ui/SelectorTest.kt) also exercise 360 dp. The previews display the list below its anchor for inspection. Run the instrumented tests to exercise the window, scrolling, dismissal and focus restoration.
+
 ## Tokens
 
 Wrap content in `RatewiseTheme`. Use the roles below for their stated purposes. The linked Kotlin definitions own the values.
