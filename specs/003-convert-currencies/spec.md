@@ -7,8 +7,8 @@
 **Status**: Draft
 
 **Input**: Edit either amount to update the other automatically using interchangeable sources of
-USD-relative rates. Start with Frankfurter, reuse locally stored rates for the UTC
-day of retrieval and follow the shared currency and amount outline.
+USD-relative rates. Check the complete catalog and rates on opening the app,
+refresh both immediately if needed and follow the shared currency and amount outline.
 
 ## Clarifications
 
@@ -18,6 +18,7 @@ day of retrieval and follow the shared currency and amount outline.
 - Q: Which amount can the user edit? → A: Both. Editing either amount updates the other as the user types. There are no fixed From or To roles.
 - Q: What limits apply to entered amounts? → A: Validate up to 15 integer digits and 8 fractional digits.
 - Q: How should users find currencies? → A: List currencies alphabetically. Defer search to a later feature.
+- Q: When should Ratewise download currencies and rates? → A: On every app opening, immediately download both in full unless the complete set was fetched today in UTC. Save one shared retrieval timestamp per source.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -63,34 +64,33 @@ Select EUR first and ARS second. Type 1, then 0 in the EUR field. Expect
    **then** names appear alphabetically in the display locale. The disabled
    currency stays in its sorted position. A refresh inserts new names in order.
 
-### User Story 2 - Get rates without repeated downloads (Priority: P1)
+### User Story 2 - Download all currencies and rates when the app opens (Priority: P1)
 
-A traveler uses the converter again offline after a successful fetch earlier
-in the same UTC day.
+A traveler opens Ratewise while online and can later convert any pair offline
+on the same UTC day, even currencies they have never selected.
 
-**Why this priority** — A saved rate should remain usable for the specified day
-even when connectivity changes.
+**Why this priority** — Opening the app prepares every conversion for offline use.
 
-**Independent Test** — Fetch at 23:59 UTC, reopen offline before midnight, then
-repeat at 00:00 UTC with the same stored rates. Verify reuse followed by expiry.
+**Independent Test** — Open with empty storage at 23:59 UTC and leave both fields
+empty. After the download completes, reopen offline before midnight and convert
+a previously unused pair. Reopen at 00:00 UTC and verify an immediate full refresh.
 
 **Acceptance Scenarios**
 
-1. **Given** no stored rates, **when** conversion first requires them,
-   **then** Ratewise retrieves the latest USD-relative rates from Frankfurter,
-   saves valid values and their retrieval times, and converts the latest input.
-2. **Given** today's saved rates, **when** the user restarts offline and chooses
-   a covered pair, **then** conversion succeeds without contacting the provider.
-3. **Given** the screen remains open across UTC midnight, **when** the next
-   conversion is requested, **then** expired rates require refresh even if
-   the local date has not changed. A successful fetch counts for the new UTC
-   day even if the provider's published rate date is unchanged.
-4. **Given** a required rate is missing and retrieval fails, **then** the user
-   sees an unavailable message and retains their input. **When** retry succeeds,
-   **then** conversion resumes without retyping.
-5. **Given** Frankfurter adds a currency, **when** the next catalog refresh
-   succeeds, **then** the new code appears once in each selector without an app
-   update. A failed refresh leaves the last successful catalog available.
+1. **Given** missing, incomplete or expired local data, **when** the app opens,
+   **then** it immediately requests the full current catalog and all USD-relative
+   rates without waiting for selection or typing. A complete download saves both
+   together with one UTC timestamp.
+2. **Given** today's complete data, **when** the app reopens or the user changes
+   pairs, **then** all conversions work locally with zero provider requests.
+3. **Given** the app stays open across UTC midnight, **when** the next conversion
+   is requested, **then** refresh the entire set before displaying a result,
+   even if the provider's publication date has not changed.
+4. **Given** a failed or incomplete download, **then** retain the previous saved
+   data and timestamp. **When** the user retries or reopens the app, **then**
+   request the entire set again and convert the latest valid input on success.
+5. **Given** Frankfurter adds a currency, **when** the next full refresh succeeds,
+   **then** both menus include it once and its rate is available offline.
 
 ### User Story 3 - Use another rate source (Priority: P2)
 
@@ -119,7 +119,15 @@ Frankfurter and reproduce Story 1 without network access.
 - A calculated amount can exceed the entry limits. Display it in full using
   the normal result rounding rule. Focusing it does not trigger validation.
   Once the user edits it, validate the entire edited value.
-- If only EUR is missing or invalid, a valid USD to ARS conversion still works.
+- Configuration changes such as rotation preserve successful, pending, failed
+  and partial refresh states. Recreation alone MUST NOT start a download.
+  Explicit retry, a genuine foreground return or UTC expiry can trigger refresh.
+- If only EUR is missing or invalid, valid rates from the same download can
+  still convert USD to ARS during this UTC day in the current session. Offer
+  retry for EUR. Never fill gaps with older quotes or mark a partial set complete.
+- A legacy cache with separate fetch times cannot establish a complete daily
+  download. Refresh it on opening. If a download spans UTC midnight, refresh
+  both parts for the new day before marking the set current.
 - Weekend and holiday rates may have earlier publication dates. A device time
   zone change alone never expires a rate.
 
@@ -175,30 +183,38 @@ Frankfurter and reproduce Story 1 without network access.
   Frankfurter, alternative providers and fixed test data. Each source supplies
   currency identities and USD-relative values. Switching source MUST require
   no changes to selection, conversion or freshness rules. Never mix sources.
-- **FR-008** — Use [Frankfurter](https://frankfurter.dev/) by default. Persist
-  each valid rate locally with its currency, source and successful UTC fetch
-  timestamp across launches. Reject missing, nonnumeric, nonfinite, zero or
-  negative quotes. Failed attempts MUST NOT advance stored timestamps.
-- **FR-009** — Before conversion, reuse each required rate from the active
-  source if fetched on the current UTC calendar date. Never request rates when
-  all required values are current. Fetch missing or expired values on demand.
-  Share pending retrievals across edits and never fetch USD itself.
+- **FR-008** — Use [Frankfurter](https://frankfurter.dev/) by default. Save
+  the active source's catalog and rates together only after a complete refresh.
+  Record one UTC completion timestamp for the entire set. Require USD in the
+  catalog and a unique positive, finite numeric rate for every other currency.
+  USD always equals 1. Failed or partial refreshes MUST NOT replace saved data
+  or advance its timestamp.
+- **FR-009** — On launch or return from the background, immediately check
+  for a complete snapshot for the active source dated today in UTC. Prefer
+  current memory, then check storage. After a failed write, keep using the
+  complete in-memory snapshot and retry saving it on foreground return with
+  its original timestamp and zero network requests. After process termination,
+  check storage again. If neither copy qualifies, immediately fetch the full
+  catalog and all rates in bulk. Share one refresh across concurrent opens and edits.
+  If the app stays open across UTC midnight, trigger the same full refresh
+  before the next conversion. Never fetch individual rates on selection or typing.
 - **FR-010** — While waiting, indicate loading and clear any superseded result.
   On failure, preserve the amount and selections, explain that rates are
   unavailable and offer retry. Never present expired values as current.
   Use incoming rates only if the current input is valid and both currencies
   are selected. Never overwrite the most recently edited field.
-- **FR-011** — Load and save the active source’s currency catalog on first use.
-  Refresh it on first use each subsequent UTC day. Use the last successful
-  catalog offline without extending rate validity. If none exists and loading
-  fails, explain that currencies are unavailable and offer retry. A missing
-  quote MUST NOT remove a currency from the catalog.
+- **FR-011** — After a failed refresh, keep the last available catalog usable
+  offline without extending rate validity. If no catalog is available, explain
+  that currencies are unavailable and offer retry. Missing quotes MUST NOT
+  remove currencies or prevent use of other valid rates from today's download.
+  Retry always requests the full catalog and rates together.
 
 ### Key Entities
 
 - **Currency** — Code, localized display name and symbol used by both selectors.
-- **Rate** — Currency units per USD, source identity and UTC fetch time for
-  retrieved values. USD is the constant reference.
+- **Daily snapshot** — One source's full catalog and matching rates, with one
+  shared UTC retrieval timestamp. Its validity ends at the next UTC midnight.
+- **Rate** — Currency code and units per USD within a daily snapshot. USD is 1.
 - **Conversion** — Two currency selections, last edited field, entered text
   and calculated opposite amount,
   or an incomplete, loading or unavailable state.
@@ -212,9 +228,12 @@ Frankfurter and reproduce Story 1 without network access.
   including 0.02 EUR to USD rounding from 0.025 to 0.03.
 - **SC-002** — With current rates, at least 95 of 100 edits per field show the updated
   result within 200 ms, with no extra taps and no requests to the provider.
-- **SC-003** — All same-day offline restart checks succeed for covered pairs.
-  In every UTC midnight check, the first conversion requiring expired rates
-  refreshes them or reports unavailability without displaying an expired result.
+- **SC-003** — Every opening without a complete current snapshot in memory or storage starts
+  one full refresh before any input. After success, reopening and converting
+  any supported pair on the same UTC day require zero requests. Verify one
+  saved timestamp per source, unchanged after failed or partial downloads.
+  After UTC midnight, refresh on reopening or before the next conversion if
+  still open. No expired result appears even when offline.
 - **SC-004** — At 320 dp available width, in both reading directions and themes
   at 100% and 200% text size, the name, amount and symbol never overlap.
   All digits remain reachable at the 15-integer and 8-fractional digit limits
@@ -242,5 +261,5 @@ Frankfurter and reproduce Story 1 without network access.
   determines catalog membership. Currency search is deferred to a later
   feature. A separate rate table remains outside scope.
 - Quotes are reference values without fees or spreads.
-- Network access is needed for missing or expired rates. No scheduled background
+- Network access is needed to refresh the daily snapshot. No scheduled background
   refresh or use of yesterday's values during outages is assumed.

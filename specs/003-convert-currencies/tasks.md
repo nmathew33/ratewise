@@ -120,3 +120,83 @@ Keep each test paired with its implementation as described below.
 Demonstrate US1 with injected rates through T021. Deliver real conversions only
 after US2. Verify substitution through US3 and finish all cross-cutting checks
 before release. Keep the historical feature specifications unchanged.
+
+## Increment — Download the daily snapshot on opening
+
+T001–T039 and their verification results describe the completed per-pair
+implementation. Resolve their field citations against the historical model
+with `git show 3fcab7f:specs/003-convert-currencies/data-model.md`.
+From T040 onward use the current [data model](data-model.md).
+The [revised plan](plan.md#implementation-sequence)
+and [refresh contract](contracts/rates.md) govern this increment. Keep the
+testing and commit rules above. Pair each test with its smallest implementation
+before starting another behavior. Keep intermediate builds runnable and migrate
+obsolete assertions in the cycle that changes their behavior.
+
+## Phase 7 — Setup
+
+- [X] T040 Establish a baseline with ./gradlew test and ./gradlew :app:assembleDebug. Map existing per-code expectations in app/src/test/java/com/example/ratewise/rates/RateRepositoryTest.kt and app/src/androidTest/java/com/example/ratewise/CurrencySelectionScreenTest.kt to the new checks in specs/003-convert-currencies/quickstart.md. Keep the historical verification record intact.
+
+## Phase 8 — Foundations for bulk downloads
+
+- [X] T041 [P] In app/src/test/java/com/example/ratewise/rates/CurrencySourceTest.kt test a counted, delayed full quote response independent of selection, including partial and failed replies. Exercise the existing source through a compatible entry point so Red is an assertion failure.
+- [X] T042 [P] Add a captured bulk USD response at app/src/androidTest/assets/rw-bulk-quotes.json. In app/src/androidTest/java/com/example/ratewise/rates/FrankfurterSourceTest.kt check the unfiltered request against specs/003-convert-currencies/contracts/rates.md and test exact decimals, wrong bases, unrelated assets, invalid and duplicate quotes with app/src/androidTest/assets/rw-currencies.json.
+- [X] T043 Implement the bulk lookup in app/src/main/java/com/example/ratewise/rates/CurrencySource.kt, app/src/main/java/com/example/ratewise/rates/FixedSource.kt and app/src/main/java/com/example/ratewise/rates/FrankfurterSource.kt. Keep the per-code lookup alongside it so existing repository callers and tests continue to work through T047. Preserve metadata resolution per specs/003-convert-currencies/data-model.md — Currency.code, Currency.name, Currency.symbol and Currency.digits.
+- [X] T044 Test complete versus partial coverage in app/src/test/java/com/example/ratewise/rates/RateRepositoryTest.kt, then model validated snapshots and session results in app/src/main/java/com/example/ratewise/rates/CurrencySource.kt and app/src/main/java/com/example/ratewise/rates/RateStore.kt. Apply specs/003-convert-currencies/data-model.md — Daily snapshot.sourceId, Daily snapshot.fetchedAt, Daily snapshot.currencies, Daily snapshot.rates and the Rate section for code and decimal value. Derive expected codes from the catalog.
+
+**Checkpoint** — Fixed and captured responses support complete and partial cases without live requests.
+
+## Phase 9 — US2 · Prepare all currencies on opening (P1, incremental MVP)
+
+**Goal** — Make every pair available offline after one successful opening.
+**Independent test** — Open with empty storage and untouched fields at 23:59 UTC.
+Expect one catalog call and one bulk call. Restart offline before midnight and
+convert a previously unused pair with zero calls. Reopen at midnight and expect both calls.
+
+- [X] T045 [P] [US2] Extend app/src/androidTest/java/com/example/ratewise/rates/RateStoreTest.kt with a version 1 file, version 2 round trip, invalid source, missing entries, corruption and interrupted replacement. Assert one shared instant, exact decimals and preservation of the prior file.
+- [X] T046 [US2] Implement version 2 reads and atomic replacement at the existing per-source path in app/src/main/java/com/example/ratewise/rates/RateStore.kt. Decode legacy catalogs only for fallback choices. Validate against specs/003-convert-currencies/data-model.md — Daily snapshot.sourceId, Daily snapshot.fetchedAt, Daily snapshot.currencies and Daily snapshot.rates.
+- [X] T047 [P] [US2] In app/src/test/java/com/example/ratewise/rates/RateRepositoryTest.kt use a controlled UTC clock and counted sources to prove immediate concurrent downloads, complete same-day reuse, time-zone independence, unavailable storage, shared work, cancellation cleanup and write failure. Assert foreground return retries the write with the original timestamp and zero network calls. Simulate process loss before persistence and check that stale disk data triggers a full refresh.
+- [X] T048 [US2] In app/src/main/java/com/example/ratewise/rates/RateRepository.kt migrate callers to the bulk lookup and update obsolete per-code assertions in each corresponding behavior change. Retire the per-code interface and implementations once unused. Share one refresh per provider, fetch both parts concurrently outside storage locks and publish validated results together. On foreground return retry unsaved writes from complete current memory with the original timestamp and zero downloads. Check disk when no complete current snapshot exists in memory. Apply specs/003-convert-currencies/data-model.md — Daily snapshot.sourceId, Daily snapshot.fetchedAt, Daily snapshot.currencies and Daily snapshot.rates.
+- [X] T049 [US2] In app/src/test/java/com/example/ratewise/rates/RateRepositoryTest.kt cover midnight before conversion and between responses, unchanged publication dates, missing EUR with usable ARS, catalog failure, reopening and explicit retry. Assert no timestamp advance, stale gap filling or requests on repeated edits after failure.
+- [X] T050 [US2] Implement rollover and recovery in app/src/main/java/com/example/ratewise/rates/RateRepository.kt. Discard both responses across midnight and repeat for the new day. Keep partial quotes session-only with their matching catalog. Preserve offline choices and retry both parts per specs/003-convert-currencies/contracts/rates.md.
+- [X] T051 [US2] In app/src/androidTest/java/com/example/ratewise/CurrencySelectionScreenTest.kt and app/src/test/java/com/example/ratewise/ConversionViewModelTest.kt test empty launch, background return before and after midnight, rotation during refresh, offline restart with an unused pair and retry without typing. Assert unchanged catalog and bulk request counts across rotation in ready, pending, failed and partial states. Verify a genuine foreground return retries failed or partial downloads and retries only persistence after a failed write. Distinguish unavailable catalog and rates.
+- [X] T052 [US2] Move the initial check from app/src/main/java/com/example/ratewise/ConversionViewModel.kt to the activity start event in app/src/main/java/com/example/ratewise/MainActivity.kt. Own refresh lifecycle here. Preserve refresh state across configuration recreation without starting requests. Check freshness on genuine foreground return and before conversion after UTC rollover. Wire loading, partial availability and retry in app/src/main/java/com/example/ratewise/CurrencySelectionScreen.kt and app/src/main/res/values/strings.xml. Update direct ViewModel fixtures and previews for the opening event. Apply specs/003-convert-currencies/data-model.md — Conversion.status and Conversion.result.
+
+## Phase 10 — US1 · Keep editing during refresh (P1)
+
+**Goal** — Preserve both directions and the last actual edit throughout refresh.
+**Independent test** — Delay opening, restore 5000 ARS below EUR, then change
+the upper input to 1 EUR. At 0.80 EUR and 1000 ARS per USD expect 1250.00 ARS.
+
+- [X] T053 [P] [US1] In app/src/test/java/com/example/ratewise/ConversionViewModelTest.kt delay restoration, reverse edits, clear input, change selections and remove a selected code during refresh. Assert only the latest valid edit can produce a result.
+- [X] T054 [P] [US1] In app/src/androidTest/java/com/example/ratewise/CurrencySelectionScreenTest.kt verify focus, caret, rotation, error recovery and both localized menus across partial and complete refreshes. Check that typing and switching pairs never issue individual requests.
+- [X] T055 [US1] Preserve editor behavior during refresh in app/src/main/java/com/example/ratewise/ConversionViewModel.kt and app/src/main/java/com/example/ratewise/CurrencySelectionScreen.kt. Resolve saved codes after load, retain the last edited position and exact input, and recalculate locally from the latest pair. Reject stale results and fix editor regressions without adding refresh triggers. Close transient menus on recreation. Preserve passing behavior per specs/003-convert-currencies/data-model.md — CurrencyPair.first, CurrencyPair.second, Conversion.pair, Conversion.edited, Conversion.text, Conversion.open, Conversion.status and Conversion.result.
+
+## Phase 11 — US3 · Isolate daily snapshots by source (P2)
+
+**Goal** — Keep source substitution independent of editor and freshness rules.
+**Independent test** — Switch during a pending refresh from 0.80 to 0.50 EUR
+per USD. Enter 10 EUR and expect 20.00 USD even after the old reply arrives.
+
+- [X] T056 [P] [US3] In app/src/test/java/com/example/ratewise/rates/SourceIsolationTest.kt verify separate files or store keys, timestamps, same-day reuse and independent retry for two providers sharing currency codes.
+- [X] T057 [P] [US3] In app/src/test/java/com/example/ratewise/ConversionViewModelTest.kt switch sources while either half of a refresh is delayed. Verify immediate checking of the replacement source, revalidation of selections and rejection of late results.
+- [X] T058 [US3] Verify both substitutions and retry in app/src/androidTest/java/com/example/ratewise/CurrencySelectionScreenTest.kt. Close any demonstrated isolation gaps in app/src/main/java/com/example/ratewise/rates/RateRepository.kt and app/src/main/java/com/example/ratewise/ConversionViewModel.kt per specs/003-convert-currencies/data-model.md — Daily snapshot.sourceId and Daily snapshot.fetchedAt. Keep the existing injected source boundary.
+
+## Phase 12 — Cross-cutting verification
+
+- [X] T059 Run the updated scenarios in specs/003-convert-currencies/quickstart.md against fixed providers and the complete fixture. Check SC-001–008 including every currency offline both ways, zero additional requests during 100 warm edits per field, accessibility, layout and keyboard navigation. Record new evidence separately from the baseline and live checks.
+- [X] T060 Run ./gradlew :app:assembleDebug, ./gradlew test and the authorized full ./gradlew :app:connectedDebugAndroidTest per AGENTS.md. Record counts, device and any blockers in specs/003-convert-currencies/quickstart.md. Defer completion until both full suites pass.
+
+## Increment dependencies and parallel examples
+
+T040 → T041–T044 → US2 → US1 → US3 → T059 → T060.
+Deliver the startup and offline path through T052 first. Finish the remaining
+story checks before declaring the increment complete.
+
+- Foundations — Prepare T041 and T042 independently. Pair each with T043 before T044.
+- US2 — Prepare T045 and T047 in separate suites. Integrate T045/T046 before
+  T047/T048, then T049/T050 and T051/T052.
+- US1 — Prepare T053 and T054 independently. Pair each with T055.
+- US3 — Prepare T056 and T057 independently. Pair each with T058.
+- Serialize shared-file edits, Gradle runs and device checks. Keep already
+  passing regression cases green without introducing unnecessary code changes.

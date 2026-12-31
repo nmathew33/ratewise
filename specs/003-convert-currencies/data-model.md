@@ -9,22 +9,35 @@
 | symbol | Localized symbol, then provider symbol, then code. Shared symbols are valid. |
 | digits | Nonnegative standard fractional digits. Use the [precision fallback](research.md) when unavailable. |
 
-## Catalog
+## Daily snapshot
 
 | Field | Constraint |
 | --- | --- |
-| sourceId | Stable nonempty source identifier. Never share data across identifiers. |
-| currencies | Nonempty map by code with USD and every current currency once. Persist provider metadata and localize on display. |
-| fetchedAt | Instant of successful retrieval. Refresh independently of quotes on first use each UTC day. |
+| sourceId | Stable provider identifier. Must match the requested source and storage key. |
+| fetchedAt | One UTC instant captured on successful completion of both downloads and validation. Reusable only on that UTC date. |
+| currencies | Nonempty map of unique codes to raw Currency metadata, including USD. Localize for display. |
+| rates | Exactly one valid Rate for each catalog code except USD. Ignore unrelated assets. |
 
 ## Rate
 
-| Field | Constraint |
-| --- | --- |
-| sourceId | Same identifier as the requesting catalog. |
-| code | Catalog code, unique within source. USD has a constant value of 1 and no stored quote. |
-| value | Finite positive decimal units per USD. Preserve supplied precision. |
-| fetchedAt | Instant of successful quote retrieval. Reusable only on the same UTC date. |
+A code and its positive, finite decimal units per USD. Preserve supplied
+precision. Source and time belong to the enclosing snapshot. USD is always 1.
+
+## Refresh state
+
+- Prefer a complete current snapshot in memory. If saving fails, retain it
+  and retry the write on foreground return without changing fetchedAt.
+  When memory is absent or expired, check storage. Missing, unreadable,
+  legacy, incomplete or expired stored data then requires a full refresh. A readable older catalog
+  can supply choices while offline. Its rates cannot drive calculations.
+- Configuration recreation retains refresh state without issuing requests.
+- Loading belongs to one source and UTC day. Concurrent callers share it.
+  A complete result replaces the previous snapshot as a unit.
+- Partial data belongs only to the current session, source and UTC day. Use
+  valid values from that attempt with its catalog. Keep missing codes visible.
+  Never persist a partial result or use older values to fill gaps.
+- If no usable response arrives, preserve the last saved snapshot and offer
+  retry. Reopening after a partial result or download failure checks storage again.
 
 ## CurrencyPair
 
@@ -63,6 +76,8 @@ clear that selection and the calculated result while retaining the user's text.
    entered × opposite rate ÷ edited rate. Round once to opposite digits, half up.
    Currency changes preserve the last edit. Focusing, rendering and dismissing
    never transfer ownership. Clearing either field empties both amounts.
-4. Missing rates lead to loading, then ready or unavailable. Retry rechecks
-   freshness. Every completion evaluates the current state. Obsolete responses
-   can populate their own cache but cannot write into a newer edit.
+4. Launch and foreground return check the snapshot even with empty input.
+   After midnight in an open session, refresh before the next conversion.
+   A retry requests both parts. While loading, keep the edit and suppress
+   stale output. On completion use the latest pair and edit for the active
+   source only. Missing rates leave the affected calculation unavailable.

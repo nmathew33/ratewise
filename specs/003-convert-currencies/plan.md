@@ -6,24 +6,27 @@
 
 ## Summary
 
-Extend the existing Compose screen with two editable currency fields. The latest
-user edit determines direction. Use an interchangeable catalog and USD rate
-source, initially Frankfurter, and a persistent daily UTC cache. Never send
-amounts to the provider. Keep currency identity independent of display locale.
+The existing editor, conversion math and source isolation remain in place.
+Replace the current catalog-first, per-pair fetches with one daily snapshot
+per source. On launch or foreground return, prefer a complete current
+snapshot in memory, then check disk. Refresh both parts immediately if neither
+copy is complete and dated today in UTC. The user
+can edit during refresh. Never transmit amounts or selected pairs.
 
 ## Technical Context
 
 **Language/Version** — Kotlin 2.2.10, JVM 11 target, AGP 9.5.3, Gradle wrapper.
 
 **Primary Dependencies** — Existing Compose BOM 2026.02.01, Material 3 and
-Activity Compose. Declare Lifecycle ViewModel KTX and lifecycle-aware Compose
+Activity Compose. Retain Lifecycle ViewModel KTX and lifecycle-aware Compose
 collection explicitly alongside existing Lifecycle dependencies in the version
 catalog. Use coroutines for IO and cancellation, platform HTTPS and JsonReader,
 java.time.Clock, BigDecimal and Android currency metadata. Keep Android adapters
 out of JVM domain tests.
 
 **Storage** — App-private AtomicFile snapshots per provider. Persist raw catalog
-metadata and individual decimal quotes with independent UTC retrieval instants.
+metadata and exact decimal quotes with one shared UTC completion instant.
+See the [snapshot model](data-model.md#daily-snapshot) for validity rules.
 Persist both selected codes, the last edited field (first, second or unset)
 and its exact typed text together in saved instance state via SavedStateHandle.
 On activity recreation, restore the edit even if the catalog is still loading.
@@ -84,23 +87,18 @@ and [device rules](../../AGENTS.md).
 
 Under `app/src/main/java/com/example/ratewise/`:
 
-- Adapt CurrencyPair.kt to catalog codes and stable first/second positions.
-  Replace Currency.entries and valueOf lookups, including saved-state recovery.
-- Add Conversion.kt for input classification, field ownership and arithmetic.
-- Add rates/CurrencySource.kt, FrankfurterSource.kt, RateRepository.kt and
-  RateStore.kt for provider access, caching and the persistent adapter.
-- Add ConversionViewModel.kt for events and observable screen state. Wire
-  production dependencies in MainActivity.kt. Supply fixed preview data.
-- Adapt CurrencySelectionScreen.kt. Add ui/components/CurrencyAmountField.kt
-  and reuse popup behavior from ui/components/LabeledSelector.kt and ChoiceList.kt.
-  Keep the standalone selector and its previews functional.
-
-Add INTERNET to app/src/main/AndroidManifest.xml. Keep strings in
-app/src/main/res/values/strings.xml. Update gradle/libs.versions.toml and
-app/build.gradle.kts for directly used dependencies. Mirror production packages
-in app/src/test and app/src/androidTest. Update CurrencyPairTest and
-CurrencySelectionScreenTest as their specified behavior changes. Retain shared
-selector and design system regression tests.
+- Keep CurrencyPair.kt, Conversion.kt, CurrencyAmountField and shared selectors.
+  Existing Lifecycle, coroutine and Compose dependencies and INTERNET permission
+  suffice. Keep app/src/main/res/values/strings.xml for accessible status text.
+- Change rates/CurrencySource.kt, FixedSource.kt and FrankfurterSource.kt to
+  expose full USD quotes. Preserve injection, code identity and exact decimals.
+- Replace per-code work in rates/RateRepository.kt with one shared refresh
+  per source. Change rates/RateStore.kt to version 2 with a legacy reader.
+- Connect MainActivity.kt, ConversionViewModel.kt and CurrencySelectionScreen.kt
+  to opening, retry and refresh state. Preserve SavedStateHandle and guard
+  pending responses by source and current edit.
+- Extend existing tests in app/src/test and app/src/androidTest. Retain
+  regression coverage for shared controls, selection and accessibility.
 
 **Structure Decision** — Extend the existing module. The ViewModel receives a
 repository and publishes one immutable state. A new event invalidates older
@@ -121,20 +119,36 @@ current source, selection and edit revision can publish a result.
 
 ## Implementation sequence
 
-1. Establish the existing selection baseline. Extract selector popup behavior
-   and separate position from direction while preserving current behavior.
-2. US1, FR-001–006. Prove decimal and editing transitions with a fixed catalog
-   and source. Introduce both editable outlines and migrate obsolete directional
-   assertions in the same behavior increments. Test both editing directions,
-   SC-008 boundaries, sorting and recreation with either field edited last.
-   Reconstruct the ViewModel from saved state as well as rotating the screen.
-3. US2, FR-008–011. Add persistent snapshots, UTC rules, shared fetches,
-   failure recovery and Frankfurter. Exercise the full dynamic catalog and
-   offline restart. Verify SC-006 ordering after refresh and offline load.
-   Test delayed catalog restoration with the second field edited last.
-4. US3, FR-007. Verify the source boundary introduced in US1 with a second
-   provider, including isolation when switching during a request.
-5. Run [acceptance checks](quickstart.md) across all three stories.
+T001–T039 describe the completed baseline. Preserve their IDs, results and
+checkboxes. Track this change separately when reconciling tasks. Apply the
+constitution's test-first cycle to each behavior below.
+
+1. **Source and model (FR-006–008).** Extend CurrencySourceTest and
+   FrankfurterSourceTest with a captured bulk response and controlled partial
+   replies. Verify USD synthesis, mixed assets and exact catalog coverage.
+   Add the bulk lookup alongside the per-code API until repository migration.
+2. **Persistence (FR-008).** Prove version 1 fallback, version 2 round trips,
+   corruption and interrupted replacement in RateStoreTest. Keep the existing
+   per-source path. Write one validated snapshot with one timestamp.
+3. **Repository (FR-007–011).** Drive RateRepositoryTest and SourceIsolationTest
+   with a fake clock and counted sources. Migrate callers and their request
+   assertions together, then remove the unused per-code API. Retry failed
+   writes on foreground return from valid memory without fetching again or
+   changing the timestamp. After process loss check disk as usual.
+   Replace per-code reservations and
+   incremental merges with the [refresh contract](contracts/rates.md).
+   Keep conversions local and distinguish partial session data from durable data.
+4. **Opening and editor (FR-005, FR-009–011).** Cover launch without input,
+   foreground return, rotation, delayed restoration, retry and midnight in
+   ConversionViewModelTest and CurrencySelectionScreenTest. Move the initial
+   check from ViewModel initialization to MainActivity.onStart. Distinguish
+   configuration recreation from reopening. Retain ready, pending, failed and
+   partial states across rotation without new requests.
+   Source replacement checks its own snapshot immediately. Recompute only
+   from the latest valid edit, including edits made before the catalog arrives.
+5. **Acceptance.** Run the [updated checks](quickstart.md) for SC-001–008.
+   Record fresh evidence separately from the baseline, including full-suite
+   results and zero network calls for previously unused pairs offline.
 
 ## Complexity Tracking
 

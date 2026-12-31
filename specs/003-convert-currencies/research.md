@@ -6,8 +6,11 @@
 source. The [current catalog](https://api.frankfurter.dev/v2/currencies) sampled
 2026-12-30 contained 161 currency rows, 35 crypto and 4 metal. Filter by type,
 never by a fixed count, date equality, device support or availability of a quote.
-The [USD sample](https://api.frankfurter.dev/v2/rates?base=USD&quotes=ARS,EUR)
-confirmed a list of dated quotes. See the [contract](contracts/rates.md).
+The [bulk USD response](https://api.frankfurter.dev/v2/rates?base=USD)
+sampled during planning contained 200 rows and covered all 161 catalog codes
+including USD. Its gzip payload was 1,687 bytes versus 93 bytes for a two-code
+request, excluding headers. These figures are observations only. Match by code
+and synthesize USD locally. See the [contract](contracts/rates.md).
 
 **Rationale** — The current catalog includes CMD without a symbol or subunit count
 and MRU with five subunits. Prefer currency-specific standard decimal digits from
@@ -47,19 +50,32 @@ the distinction between user-entered precision and a rounded calculation.
 
 ## Persistence and concurrency (FR-008–011)
 
-**Decision** — Use a small per-source snapshot with Android AtomicFile under
-noBackupFilesDir. A single repository serializes snapshot changes, keeps an
-in-memory copy and shares outstanding fetches. Inject a UTC clock and storage.
-Use platform HTTPS with bounded timeouts and streaming JSON on an IO dispatcher.
-Only public currency codes leave the device.
+**Decision** — Fetch the catalog and bulk USD rates together on a cache miss
+at opening. Use one shared operation per source, a UTC clock and one completion
+instant. Retain bounded HTTPS and streaming JSON off the UI thread. Store only
+complete snapshots in a version 2 AtomicFile under noBackupFilesDir. Read
+version 1 for fallback names only. Keep usable partial results in memory.
 
-**Rationale** — The catalog is small and read as a whole. Persist plain decimal
-strings and successful retrieval instants independently. Local snapshots and
-fixed providers support deterministic offline and midnight checks.
+**Rationale** — The small bulk response makes every supported pair available
+offline from the first successful opening. Separate historical timestamps
+cannot establish a common retrieval day. Keeping the old file until a complete
+replacement protects offline menus during outages and interrupted writes.
 
-**Alternatives** — A rolling 24-hour expiry violates the UTC boundary. A database
-and periodic background work add lifecycle and migration costs without a need
-for queryable history or scheduled refresh.
+**Alternatives** — Fetching per pair leaves unused pairs unavailable offline.
+Combining old and new quotes under a single timestamp could renew expired data.
+A rolling 24-hour expiry crosses UTC dates. Scheduled background work and a
+database add complexity without supporting an additional requirement.
+
+**Decision** — Use the activity start event for launch and foreground return.
+Retain the ViewModel across configuration changes. Check the UTC date again
+before conversion and on refresh completion.
+
+**Rationale** — ViewModel initialization alone misses foreground returns.
+A single lifecycle entry point avoids duplicate initial requests. A refresh
+that spans UTC midnight must restart both downloads for the new day.
+
+**Alternatives** — Checking on every recomposition risks duplicate retries.
+Waiting for an edit misses the opportunity to prepare offline use.
 
 ## Screen integration
 

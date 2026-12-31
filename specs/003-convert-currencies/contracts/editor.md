@@ -31,3 +31,16 @@ replaces directional labels and the fixed catalog.
   Clear stale calculated text immediately on missing input or rates. Keep
   editing available during loading and failure. Retry uses the latest input.
   No confirmation, swap or keyboard dismissal is required.
+
+## Opening and recovery
+
+Check the daily snapshot on launch and foreground return even when both fields
+are blank. Keep amount entry usable while loading. Show cached choices if
+available. Announce missing currencies separately from missing rates. Offer
+a full retry for failed or partial refreshes and keep valid pairs usable.
+Reopening with a complete current snapshot works offline for every pair.
+Rotation preserves refresh state, including retry prompts, without another
+download. Returning from the background retries an unsaved current snapshot
+locally.
+After UTC midnight clear expired output before recalculating. Refreshing,
+rotating or receiving a response never transfers edit ownership.
