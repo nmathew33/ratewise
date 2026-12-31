@@ -34,7 +34,7 @@ internal fun sampleSource() = FixedSource(
 fun CurrencySelectionScreen(
     modifier: Modifier = Modifier,
     model: ConversionViewModel = remember {
-        ConversionViewModel(SavedStateHandle(), RateRepository(sampleSource()), Locale.getDefault())
+        ConversionViewModel(SavedStateHandle(), RateRepository(sampleSource()), Locale.getDefault()).apply { onStart() }
     }
 ) {
     DisposableEffect(model) { onDispose { model.open(null) } }
@@ -84,8 +84,12 @@ fun CurrencySelectionScreen(
         when {
             state.loadingCatalog || edit.status == Status.Loading ->
                 Text(stringResource(R.string.loading_rates), announcement)
-            state.currencies.isEmpty() || edit.status == Status.Unavailable -> {
-                val message = if (state.currencies.isEmpty()) R.string.currencies_unavailable else R.string.rates_unavailable
+            state.needsRetry || state.currencies.isEmpty() || edit.status == Status.Unavailable -> {
+                val message = when {
+                    state.currencies.isEmpty() -> R.string.currencies_unavailable
+                    edit.status == Status.Unavailable -> R.string.rates_unavailable
+                    else -> R.string.some_rates_unavailable
+                }
                 Text(stringResource(message), announcement)
                 Button(onClick = model::retry) { Text(stringResource(R.string.retry)) }
             }

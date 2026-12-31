@@ -5,11 +5,26 @@ import java.io.File
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.net.URLEncoder
+import java.math.BigDecimal
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-data class Snapshot(val catalog: Catalog? = null, val rates: Map<String, Rate> = emptyMap())
+private val currencyCode = Regex("[A-Z]{3}")
+
+internal fun Map<String, Currency>.validCatalog() = "USD" in this && all { (code, currency) ->
+    code == currency.code && currencyCode.matches(code) && currency.name.isNotBlank()
+}
+
+data class Snapshot(
+    val sourceId: String = "",
+    val currencies: Map<String, Currency> = emptyMap(),
+    val rates: Map<String, BigDecimal> = emptyMap(),
+    val fetchedAt: Instant? = null
+) {
+    fun completeFor(id: String) = sourceId == id && fetchedAt != null && currencies.validCatalog() &&
+        rates.keys == currencies.keys - "USD" && rates.values.all { it.signum() > 0 }
+}
 
 interface RateStore {
     suspend fun read(id: String): Snapshot
@@ -23,7 +38,8 @@ class FileRateStore(private val directory: File) : RateStore {
         try {
             DataInputStream(file(id).openRead().buffered()).use { input ->
                 with(input) {
-                    require(readInt() == 1 && readUTF() == id)
+                    val version = readInt()
+                    require(version in 1..2 && readUTF() == id)
                     val timestamp = Instant.parse(readUTF())
                     val currencies = buildMap {
                         repeat(readInt().also { require(it in 1..10000) }) {
@@ -32,17 +48,19 @@ class FileRateStore(private val directory: File) : RateStore {
                             put(code, Currency(code, readUTF(), readUTF().ifEmpty { null }, readInt().takeIf { it > 0 }))
                         }
                     }
-                    require("USD" in currencies)
+                    require(currencies.validCatalog())
+                    val fallback = Snapshot(id, currencies)
+                    if (version == 1) return@withContext fallback
                     val rates = buildMap {
                         repeat(readInt().also { require(it in 0..10000) }) {
                             val code = readUTF()
                             val value = readUTF().toBigDecimal()
                             require(value.signum() > 0 && code != "USD" && code !in this)
-                            put(code, Rate(id, code, value, Instant.parse(readUTF())))
+                            put(code, value)
                         }
                     }
                     require(read() == -1)
-                    Snapshot(Catalog(id, currencies, timestamp), rates)
+                    Snapshot(id, currencies, rates, timestamp).takeIf { it.completeFor(id) } ?: fallback
                 }
             }
         } catch (_: Exception) {
@@ -51,27 +69,25 @@ class FileRateStore(private val directory: File) : RateStore {
     }
 
     override suspend fun write(id: String, snapshot: Snapshot) = withContext(Dispatchers.IO) {
-        val catalog = requireNotNull(snapshot.catalog)
-        require(catalog.sourceId == id && snapshot.rates.values.all { it.sourceId == id })
+        require(snapshot.completeFor(id))
         val atomic = file(id)
         val stream = atomic.startWrite()
         try {
             with(DataOutputStream(stream.buffered())) {
-                writeInt(1)
+                writeInt(2)
                 writeUTF(id)
-                writeUTF(catalog.fetchedAt.toString())
-                writeInt(catalog.currencies.size)
-                for (currency in catalog.currencies.values) {
+                writeUTF(snapshot.fetchedAt.toString())
+                writeInt(snapshot.currencies.size)
+                for (currency in snapshot.currencies.values) {
                     writeUTF(currency.code)
                     writeUTF(currency.name)
                     writeUTF(currency.symbol.orEmpty())
                     writeInt(currency.subunits ?: 0)
                 }
                 writeInt(snapshot.rates.size)
-                for (rate in snapshot.rates.values) {
-                    writeUTF(rate.code)
-                    writeUTF(rate.value.toString())
-                    writeUTF(rate.fetchedAt.toString())
+                for ((code, value) in snapshot.rates) {
+                    writeUTF(code)
+                    writeUTF(value.toString())
                 }
                 flush()
             }

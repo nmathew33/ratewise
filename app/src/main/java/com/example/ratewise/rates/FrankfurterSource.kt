@@ -12,16 +12,14 @@ import javax.net.ssl.HttpsURLConnection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+internal const val BULK_PATH = "rates?base=USD"
+
 class FrankfurterSource : CurrencySource {
     override val id = "frankfurter-v2"
 
     override suspend fun catalog() = request("currencies", ::parseCatalog)
 
-    override suspend fun quotes(codes: Set<String>): Map<String, BigDecimal> {
-        if (codes.isEmpty()) return emptyMap()
-        require(codes.all { codePattern.matches(it) && it != "USD" })
-        return request("rates?base=USD&quotes=${codes.sorted().joinToString(",")}") { parseQuotes(it, codes) }
-    }
+    override suspend fun quotes() = request(BULK_PATH) { parseQuotes(it) }
 
     private suspend fun <T> request(path: String, parse: (Reader) -> T): T = withContext(Dispatchers.IO) {
         val connection = URL("https://api.frankfurter.dev/v2/$path").openConnection() as HttpsURLConnection
@@ -71,11 +69,11 @@ internal fun parseCatalog(reader: Reader): Map<String, Currency> = buildMap {
     require("USD" in this)
 }
 
-internal fun parseQuotes(reader: Reader, codes: Set<String>): Map<String, BigDecimal> = buildMap {
+internal fun parseQuotes(reader: Reader): Map<String, BigDecimal> = buildMap {
     val seen = mutableSetOf<String>()
     reader.rows(setOf("base", "quote", "rate", "date")) { row ->
         val code = row["quote"] ?: return@rows
-        if (code !in codes || row["base"] != "USD") return@rows
+        if (code == "USD" || !codePattern.matches(code) || row["base"] != "USD") return@rows
         if (!seen.add(code)) {
             remove(code)
             return@rows

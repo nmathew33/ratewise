@@ -7,11 +7,12 @@ class FixedSource(
     var currencies: List<Currency>,
     var values: Map<String, BigDecimal>,
     var beforeCatalog: suspend () -> Unit = {},
-    var beforeQuotes: suspend (Set<String>) -> Unit = {}
+    var beforeQuotes: suspend () -> Unit = {}
 ) : CurrencySource {
     var catalogCalls = 0
         private set
-    val requests = mutableListOf<Set<String>>()
+    var quoteCalls = 0
+        private set
 
     override suspend fun catalog(): Map<String, Currency> {
         catalogCalls++
@@ -19,9 +20,9 @@ class FixedSource(
         return currencies.associateBy { it.code }
     }
 
-    override suspend fun quotes(codes: Set<String>): Map<String, BigDecimal> {
-        requests += codes.toSet()
-        beforeQuotes(codes)
-        return values.filterKeys { it in codes }
+    override suspend fun quotes(): Map<String, BigDecimal> {
+        quoteCalls++
+        beforeQuotes()
+        return values.toMap()
     }
 }

@@ -9,7 +9,7 @@ import org.junit.Test
 
 class CurrencySourceTest {
     @Test
-    fun fixedSourceCountsCallsAndReturnsOnlyRequestedAvailableQuotesAfterRelease() = runTest {
+    fun bulkReplyCountsOneCallAndIncludesUnselectedQuotesEvenWhenSomeAreMissing() = runTest {
         val gate = CompletableDeferred<Unit>()
         val currencies = listOf(Currency("USD"), Currency("JPY"), Currency("EUR"), Currency("ARS"))
         val source = FixedSource("fixture", currencies, mapOf("JPY" to 150.toBigDecimal(), "ARS" to 999.toBigDecimal())) {
@@ -18,12 +18,14 @@ class CurrencySourceTest {
         assertEquals("fixture", source.id)
         assertEquals(currencies.associateBy { it.code }, source.catalog())
         assertEquals(1, source.catalogCalls)
-        val codes = setOf("EUR", "JPY")
-        val result = async { source.quotes(codes) }
+        val result = async { source.quotes() }
         yield()
-        assertEquals(listOf(codes), source.requests)
+        assertEquals(1, source.quoteCalls)
         assertEquals(false, result.isCompleted)
         gate.complete(Unit)
-        assertEquals(mapOf("JPY" to 150.toBigDecimal()), result.await())
+        assertEquals(source.values, result.await())
+        source.beforeQuotes = { error("offline") }
+        assertEquals(true, runCatching { source.quotes() }.isFailure)
+        assertEquals(2, source.quoteCalls)
     }
 }

@@ -2,103 +2,95 @@ package com.example.ratewise.rates
 
 import java.math.BigDecimal
 import java.time.Clock
+import java.time.LocalDate
 import java.time.ZoneOffset
-import java.time.Instant
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.*
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 
 class RateRepository(
     private val source: CurrencySource,
-    private val clock: Clock = Clock.systemUTC(),
+    clock: Clock = Clock.systemUTC(),
     private val store: RateStore? = null
 ) {
-    private var memory: Snapshot? = null
+    private val utc = clock.withZone(ZoneOffset.UTC)
+    private fun today() = LocalDate.now(utc)
+    private var memory = Snapshot()
     private var dirty = false
+    private var checkedDay: LocalDate? = null
+    private var pending: Deferred<Snapshot>? = null
 
-    private fun fresh(time: Instant) =
-        time.atOffset(ZoneOffset.UTC).toLocalDate() == clock.instant().atOffset(ZoneOffset.UTC).toLocalDate()
+    fun catalogIsCurrent() = checkedDay == today()
 
-    private suspend fun snapshot(): Snapshot {
-        memory?.let { return it }
-        val stored = attempt { store?.read(source.id) } ?: Snapshot()
-        return (stored.takeIf { it.catalog?.sourceId == source.id }?.copy(
-            rates = stored.rates.filterValues { it.sourceId == source.id }
-        ) ?: Snapshot()).also { memory = it }
-    }
+    private fun Snapshot.current() = completeFor(source.id) &&
+        fetchedAt?.atOffset(ZoneOffset.UTC)?.toLocalDate() == today()
 
-    private suspend fun save(next: Snapshot) {
-        if (memory != next) dirty = true
-        memory = next
-        if (dirty && store != null && next.catalog != null) {
-            dirty = attempt { store.write(source.id, next) } == null
-        }
-    }
+    suspend fun catalog() = refresh().currencies
 
-    fun catalogIsCurrent() = memory?.catalog?.let { fresh(it.fetchedAt) } == true
-
-    private val lock = Mutex()
-    private var loadingCatalog: Deferred<Map<String, Currency>>? = null
-    private val loadingRates = mutableMapOf<String, Deferred<Unit>>()
-
-    suspend fun catalog(): Map<String, Currency> = coroutineScope {
-        val request = lock.withLock {
-            val cached = snapshot().catalog
-            if (cached != null && fresh(cached.fetchedAt)) {
-                save(snapshot())
-                return@coroutineScope cached.currencies
-            }
-            loadingCatalog ?: async(start = CoroutineStart.LAZY) {
-                try {
-                    val currencies = attempt { source.catalog() }
-                    if (currencies == null || "USD" !in currencies) return@async cached?.currencies.orEmpty()
-                    val catalog = Catalog(source.id, currencies, clock.instant())
-                    lock.withLock { save(snapshot().copy(catalog = catalog)) }
-                    currencies
-                } finally {
-                    withContext(NonCancellable) { lock.withLock { loadingCatalog = null } }
+    suspend fun refresh(onCached: (Map<String, Currency>) -> Unit = {}): Snapshot = coroutineScope {
+        val work = synchronized(this@RateRepository) {
+            pending?.takeUnless { it.isCompleted } ?: async(start = CoroutineStart.LAZY) {
+                load(onCached)
+            }.also { next ->
+                pending = next
+                next.invokeOnCompletion {
+                    synchronized(this@RateRepository) {
+                        if (pending === next) pending = null
+                    }
                 }
-            }.also { loadingCatalog = it }
+            }
         }
-        request.await()
+        work.await()
     }
 
-    suspend fun rates(codes: Set<String>): Map<String, BigDecimal> = coroutineScope {
-        val requests = lock.withLock {
-            val cached = snapshot().rates
-            val missing = (codes - "USD").filterNot { code ->
-                code in loadingRates || cached[code]?.let { fresh(it.fetchedAt) } == true
-            }.toSet()
-            if (missing.isNotEmpty()) {
-                val request = async(start = CoroutineStart.LAZY) { fetch(missing) }
-                missing.forEach { loadingRates[it] = request }
-                request.start()
-            }
-            codes.mapNotNull { loadingRates[it] }.distinct()
+    private suspend fun load(onCached: (Map<String, Currency>) -> Unit): Snapshot {
+        if (memory.current()) {
+            persist()
+            if (memory.current()) return memory
         }
-        requests.awaitAll()
-        lock.withLock {
-            val latest = snapshot()
-            if (requests.isEmpty()) save(latest)
-            latest.rates.filter { (code, rate) -> code in codes && fresh(rate.fetchedAt) }
-                .mapValues { (_, rate) -> rate.value } + ("USD" to BigDecimal.ONE)
+        val stored = attempt { store?.read(source.id) }
+        if (stored != null && stored.current()) {
+            memory = stored
+            dirty = false
+            checkedDay = stored.fetchedAt?.atOffset(ZoneOffset.UTC)?.toLocalDate()
+            return stored
+        }
+        val fallback = memory.currencies.takeIf { it.isNotEmpty() }
+            ?: stored?.takeIf { it.sourceId == source.id && it.currencies.validCatalog() }?.currencies.orEmpty()
+        if (fallback.isNotEmpty()) onCached(fallback)
+        while (true) {
+            val start = today()
+            val downloaded = download()
+            if (today() != start) continue
+            dirty = downloaded.completeFor(source.id)
+            memory = if (downloaded.currencies.isEmpty()) Snapshot(source.id, fallback) else downloaded
+            checkedDay = start
+            persist()
+            if (today() == start) return memory
         }
     }
 
-    private suspend fun fetch(missing: Set<String>) {
-        try {
-            val values = attempt { source.quotes(missing) }.orEmpty()
-            val fetched = clock.instant()
-            val updates = values.filter { (code, value) -> code in missing && value.signum() > 0 }
-                .mapValues { (code, value) -> Rate(source.id, code, value, fetched) }
-            lock.withLock {
-                val latest = snapshot()
-                save(latest.copy(rates = latest.rates + updates))
-            }
-        } finally {
-            withContext(NonCancellable) { lock.withLock { missing.forEach { loadingRates.remove(it) } } }
+    private suspend fun download() = coroutineScope {
+        val catalog = async { attempt { source.catalog() } }
+        val quotes = async { attempt { source.quotes() } }
+        val currencies = catalog.await()?.takeIf { it.validCatalog() }.orEmpty()
+        val response = quotes.await() ?: return@coroutineScope Snapshot(source.id, currencies)
+        val values = response.filter { (code, value) ->
+            code != "USD" && code in currencies && value.signum() > 0
         }
+        val snapshot = Snapshot(source.id, currencies, values, utc.instant())
+        if (snapshot.completeFor(source.id)) snapshot else snapshot.copy(fetchedAt = null)
+    }
+
+    private suspend fun persist() {
+        if (dirty && store != null) dirty = attempt { store.write(source.id, memory) } == null
+    }
+
+    suspend fun rates(codes: Set<String>): Map<String, BigDecimal> {
+        if (!catalogIsCurrent()) refresh()
+        return memory.rates.filterKeys { it in codes } + ("USD" to BigDecimal.ONE)
     }
 
     private suspend fun <T> attempt(block: suspend () -> T): T? = try {

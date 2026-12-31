@@ -15,6 +15,7 @@
     <string name="integer_limit">Use at most 15 integer digits</string>
     <string name="fraction_limit">Use at most 8 fractional digits</string>
     <string name="invalid_amount">Enter a nonnegative decimal without grouping</string>
+    <string name="some_rates_unavailable">Some rates unavailable</string>
     <string name="rates_unavailable">Rates unavailable</string>
     <string name="loading_rates">Loading rates</string>
     <string name="retry">Retry</string>

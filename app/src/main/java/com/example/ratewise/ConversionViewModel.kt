@@ -14,7 +14,8 @@ import kotlinx.coroutines.launch
 data class EditorState(
     val conversion: Conversion = Conversion(),
     val currencies: Map<String, Currency> = emptyMap(),
-    val loadingCatalog: Boolean = false
+    val loadingCatalog: Boolean = false,
+    val needsRetry: Boolean = false
 )
 
 class ConversionViewModel(
@@ -25,7 +26,8 @@ class ConversionViewModel(
     private val current = MutableStateFlow(EditorState())
     val state = current.asStateFlow()
 
-    private var revision = 0L
+    private var started = false
+    private var rates = emptyMap<String, java.math.BigDecimal>()
     private val conversion get() = current.value.conversion
 
     private val snapshot = saved.get<ArrayList<String>>("editor")
@@ -36,7 +38,6 @@ class ConversionViewModel(
             val position = Position.entries.find { it.name == snapshot[2] }
             current.value = EditorState(Conversion(edited = position, text = snapshot[3]))
         }
-        retry()
     }
 
     fun replaceRepository(next: RateRepository) {
@@ -45,16 +46,42 @@ class ConversionViewModel(
         retry()
     }
 
+    fun onStart() {
+        if (started) return
+        started = true
+        retry()
+    }
+
+    fun onBackground() {
+        started = false
+    }
+
     fun retry() {
         if (current.value.loadingCatalog) return
-        revision++
-        current.value = current.value.copy(loadingCatalog = true, conversion = conversion.copy(result = ""))
+        val owner = repository
+        rates = emptyMap()
+        current.value = current.value.copy(
+            loadingCatalog = true,
+            conversion = conversion.calculate(locale, rates) { 2 }
+        )
         viewModelScope.launch {
-            val owner = repository
-            val catalog = owner.catalog()
+            val data = owner.refresh { cached ->
+                if (owner === repository) {
+                    val pair = restored?.let { CurrencyPair.restore(it.first, it.second, cached.keys) }
+                        ?: conversion.pair
+                    current.value = current.value.copy(currencies = cached, conversion = conversion.copy(pair = pair))
+                }
+            }
             if (owner !== repository) return@launch
-            current.value = current.value.copy(currencies = catalog, loadingCatalog = false)
-            if (catalog.isEmpty()) return@launch
+            val catalog = data.currencies
+            rates = data.rates + ("USD" to java.math.BigDecimal.ONE)
+            current.value = current.value.copy(
+                currencies = catalog, loadingCatalog = false, needsRetry = data.fetchedAt == null
+            )
+            if (catalog.isEmpty()) {
+                update(conversion, refresh = false)
+                return@launch
+            }
             val pair = restored?.let { CurrencyPair.restore(it.first, it.second, catalog.keys) }
                 ?: CurrencyPair(conversion.pair.first?.takeIf { it in catalog },
                     conversion.pair.second?.takeIf { it in catalog })
@@ -69,6 +96,7 @@ class ConversionViewModel(
 
     fun select(position: Position, code: String) {
         if (code !in current.value.currencies) return
+        restored = null
         update(conversion.copy(pair = conversion.pair.select(position, code), open = null))
     }
 
@@ -77,25 +105,19 @@ class ConversionViewModel(
     }
 
     private fun update(edit: Conversion, refresh: Boolean = true) {
-        val request = ++revision
         val codes = restored ?: edit.pair
         saved["editor"] = arrayListOf(
             codes.first.orEmpty(), codes.second.orEmpty(), edit.edited?.name.orEmpty(), edit.text
         )
-        val pending = edit.calculate(locale, emptyMap()) { 2 }
-        current.value = current.value.copy(conversion = pending)
-        if (current.value.loadingCatalog) return
-        if (refresh && current.value.currencies.isNotEmpty() && !repository.catalogIsCurrent()) {
+        if (refresh && started && !current.value.loadingCatalog && !repository.catalogIsCurrent()) {
+            current.value = current.value.copy(conversion = edit.copy(result = ""))
             retry()
             return
         }
-        if (pending.status != Status.Loading) return
-        viewModelScope.launch {
-            val rates = repository.rates(setOfNotNull(edit.pair.first, edit.pair.second))
-            if (request != revision || edit.pair != conversion.pair) return@launch
-            val calculated = edit.calculate(locale, rates) { current.value.currencies.getValue(it).digits() }
-            val result = if (calculated.status == Status.Loading) calculated.copy(status = Status.Unavailable) else calculated
-            current.value = current.value.copy(conversion = result.copy(open = conversion.open))
-        }
+        val calculated = edit.calculate(locale, rates) { current.value.currencies.getValue(it).digits() }
+        val result = if (calculated.status == Status.Loading && !current.value.loadingCatalog) {
+            calculated.copy(status = Status.Unavailable)
+        } else calculated
+        current.value = current.value.copy(conversion = result)
     }
 }

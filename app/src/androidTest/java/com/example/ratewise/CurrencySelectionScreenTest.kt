@@ -34,6 +34,8 @@ import com.example.ratewise.rates.FixedSource
 import org.junit.Test
 
 class CurrencySelectionScreenTest {
+    private lateinit var activitySource: FixedSource
+
     @get:Rule(order = 0)
     val fixture = object : ExternalResource() {
         override fun before() {
@@ -41,7 +43,7 @@ class CurrencySelectionScreenTest {
                 FixedSource(
                     "test", listOf(Currency("USD", "US Dollar"), Currency("EUR", "Euro"), Currency("ARS", "Argentine Peso")),
                     mapOf("ARS" to 1000.toBigDecimal(), "EUR" to "0.80".toBigDecimal())
-                )
+                ).also { activitySource = it }
             }
         }
 
@@ -50,6 +52,143 @@ class CurrencySelectionScreenTest {
 
     @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun rotationAndWarmForegroundReuseTheOpeningDownloadBeforeAnyEdit() {
+        val original = activitySource
+        assertEquals(1, original.catalogCalls)
+        assertEquals(1, original.quoteCalls)
+        compose.activityRule.scenario.recreate()
+        compose.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+        compose.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+        compose.waitForIdle()
+        assertTrue(original === activitySource)
+        assertEquals(1, original.catalogCalls)
+        assertEquals(1, original.quoteCalls)
+    }
+
+    @Test
+    fun foregroundRetriesOnlyTheWriteUntilMidnightThenRefreshesAnUnusedPair() {
+        var time = java.time.Instant.parse("2026-12-31T23:59:00Z")
+        val clock = object : java.time.Clock() {
+            override fun instant() = time
+            override fun getZone() = java.time.ZoneOffset.UTC
+            override fun withZone(zone: java.time.ZoneId) = this
+        }
+        var saved = Snapshot()
+        var writes = 0
+        val store = object : RateStore {
+            override suspend fun read(id: String) = saved
+            override suspend fun write(id: String, snapshot: Snapshot) {
+                writes++
+                if (writes == 1) error("disk full")
+                saved = snapshot
+            }
+        }
+        val source = sampleSource().apply {
+            values = mapOf("EUR" to "0.80".toBigDecimal(), "ARS" to 1000.toBigDecimal())
+        }
+        val scenario = compose.activityRule.scenario
+        fun replace() = scenario.onActivity {
+            androidx.lifecycle.ViewModelProvider(it)[ConversionViewModel::class.java]
+                .replaceRepository(RateRepository(source, clock, store))
+        }
+        fun returnAfter(seconds: Long) {
+            scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+            time = time.plusSeconds(seconds)
+            scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+            compose.waitForIdle()
+        }
+        replace()
+        val original = time
+        returnAfter(30)
+        assertEquals(original, saved.fetchedAt)
+        assertEquals(2, writes)
+        replace()
+        choose("First", euro)
+        choose("Second", peso)
+        amount("Second").performTextReplacement("5000")
+        amount("First").assertAmount("4.00")
+        assertEquals(1, source.catalogCalls)
+        assertEquals(1, source.quoteCalls)
+        compose.runOnIdle { source.values += "EUR" to "0.50".toBigDecimal() }
+        returnAfter(30)
+        amount("First").assertAmount("2.50")
+        assertEquals(2, source.catalogCalls)
+        assertEquals(2, source.quoteCalls)
+    }
+
+    @Test
+    fun rotationPreservesPendingPartialAndFailedRefreshAndForegroundRetriesBothParts() {
+        val source = sampleSource()
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        source.beforeQuotes = { gate.await() }
+        val scenario = compose.activityRule.scenario
+        scenario.onActivity {
+            androidx.lifecycle.ViewModelProvider(it)[ConversionViewModel::class.java]
+                .replaceRepository(RateRepository(source))
+        }
+        fun rotateAndCheck(calls: Int, message: String) {
+            scenario.recreate()
+            compose.onNodeWithText(message).assertExists()
+            assertEquals(calls, source.catalogCalls)
+            assertEquals(calls, source.quoteCalls)
+        }
+        fun foreground() {
+            scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+            scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+            compose.waitForIdle()
+        }
+        rotateAndCheck(1, "Loading rates")
+        compose.runOnIdle {
+            source.values = mapOf("ARS" to 1000.toBigDecimal())
+            gate.complete(Unit)
+        }
+        rotateAndCheck(1, "Some rates unavailable")
+        choose("First", dollar)
+        choose("Second", euro)
+        amount("First").performTextReplacement("10")
+        amount("Second").assertAmount("")
+        compose.runOnIdle { source.beforeQuotes = { error("offline") } }
+        foreground()
+        rotateAndCheck(2, "Rates unavailable")
+        compose.runOnIdle {
+            source.beforeQuotes = {}
+            source.values += "EUR" to "0.80".toBigDecimal()
+        }
+        compose.onNodeWithText("Retry").performScrollTo().performClick()
+        amount("Second").assertAmount("8.00")
+        choose("Second", peso)
+        amount("Second").assertAmount("10000.00")
+        assertEquals(3, source.catalogCalls)
+        assertEquals(3, source.quoteCalls)
+    }
+
+    @Test
+    fun focusAndCaretSurvivePartialRefreshCompletion() {
+        val source = sampleSource()
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        compose.activityRule.scenario.onActivity {
+            val model = androidx.lifecycle.ViewModelProvider(it)[ConversionViewModel::class.java]
+            model.replaceRepository(RateRepository(source))
+            model.select(Position.First, "USD")
+            model.select(Position.Second, "ARS")
+            source.beforeQuotes = { gate.await() }
+            model.retry()
+        }
+        val first = amount("First")
+        first.performClick().performTextReplacement("123")
+        first.performTextInputSelection(androidx.compose.ui.text.TextRange(1))
+        compose.runOnIdle {
+            source.values = mapOf("ARS" to 1000.toBigDecimal())
+            gate.complete(Unit)
+        }
+        first.assertIsFocused().assert(SemanticsMatcher.expectValue(
+            androidx.compose.ui.semantics.SemanticsProperties.TextSelectionRange,
+            androidx.compose.ui.text.TextRange(1)))
+        amount("Second").assertAmount("123000.00")
+        assertEquals(2, source.quoteCalls)
+    }
 
     @Test
     fun freshLaunchShowsEmptyFirstAboveEmptySecond() {
@@ -323,11 +462,14 @@ class CurrencySelectionLayoutTest {
     val compose = createComposeRule()
     @Test
     fun warmEditsRenderWithinTwoHundredMillisecondsWithoutProviderCalls() {
-        val source = sampleSource().apply { values = mapOf("EUR" to "0.80".toBigDecimal()) }
+        val catalog = com.example.ratewise.rates.fixture("currencies").use(::parseCatalog)
+        val quotes = com.example.ratewise.rates.fixture("bulk-quotes").use(::parseQuotes)
+        val source = FixedSource("warm", catalog.values.toList(), quotes + ("EUR" to "0.80".toBigDecimal()))
         val rendered = java.util.concurrent.ConcurrentHashMap<Pair<Position, String>, Long>()
         compose.setContent {
             val model = androidx.compose.runtime.remember {
                 ConversionViewModel(androidx.lifecycle.SavedStateHandle(), RateRepository(source), Locale.US).apply {
+                    onStart()
                     select(Position.First, "USD")
                     select(Position.Second, "EUR")
                     edit(Position.First, "0")
@@ -350,7 +492,9 @@ class CurrencySelectionLayoutTest {
             }
         }
         compose.waitForIdle()
-        val calls = source.catalogCalls + source.requests.size
+        compose.onNodeWithText("Retry").assertDoesNotExist()
+        assertEquals(1, source.catalogCalls)
+        assertEquals(1, source.quoteCalls)
         val first = compose.onNodeWithContentDescription("First amount, USD")
         val second = compose.onNodeWithContentDescription("Second amount, EUR")
         for (position in Position.entries) {
@@ -372,22 +516,26 @@ class CurrencySelectionLayoutTest {
             android.util.Log.i("WarmEdits", "$position ms=$samples")
             assertTrue("$position timings $samples", samples.count { it in 0.0..200.0 } >= 95)
         }
-        assertEquals(calls, source.catalogCalls + source.requests.size)
+        assertEquals(1, source.catalogCalls)
+        assertEquals(1, source.quoteCalls)
     }
     @Test
     fun editorSupportsReplacementAndRetryWithoutAcceptingLateReplies() {
         val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
         val original = sampleSource().apply {
             values = mapOf("EUR" to "0.80".toBigDecimal())
-            beforeQuotes = { gate.await() }
+            beforeQuotes = { error("initial outage") }
         }
         val other = FixedSource("alternative", original.currencies, mapOf("EUR" to "0.50".toBigDecimal()))
         lateinit var model: ConversionViewModel
         compose.setContent {
             model = androidx.compose.runtime.remember {
                 ConversionViewModel(androidx.lifecycle.SavedStateHandle(), RateRepository(original), Locale.US).apply {
+                    onStart()
                     select(Position.First, "USD")
                     select(Position.Second, "EUR")
+                    original.beforeQuotes = { gate.await() }
+                    retry()
                 }
             }
             RatewiseTheme { CurrencySelectionScreen(model = model) }
@@ -408,6 +556,16 @@ class CurrencySelectionLayoutTest {
         compose.runOnIdle { model.replaceRepository(RateRepository(original)) }
         first.assertTextContains("12.50")
         second.assertTextContains("10")
+        val catalogGate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        compose.runOnIdle {
+            other.beforeCatalog = { catalogGate.await() }
+            model.replaceRepository(RateRepository(other))
+            model.replaceRepository(RateRepository(original))
+            catalogGate.complete(Unit)
+        }
+        first.assertTextContains("12.50")
+        assertEquals(3, other.catalogCalls)
+        assertEquals(3, other.quoteCalls)
     }
     @Test
     fun delayedOfflineRestoreKeepsLowerTextAndReordersBothMenusOnLocaleChange() {
@@ -419,10 +577,9 @@ class CurrencySelectionLayoutTest {
         val store = object : RateStore {
             override suspend fun read(id: String): Snapshot {
                 gate.await()
-                return Snapshot(Catalog(id, catalog, now), mapOf(
-                    "EUR" to Rate(id, "EUR", "0.80".toBigDecimal(), now),
-                    "ARS" to Rate(id, "ARS", 1000.toBigDecimal(), now)
-                ))
+                val rates = (catalog.keys - "USD").associateWith { 1.toBigDecimal() } +
+                    mapOf("EUR" to "0.80".toBigDecimal(), "ARS" to 1000.toBigDecimal())
+                return Snapshot(id, catalog, rates, now)
             }
             override suspend fun write(id: String, snapshot: Snapshot) = error("Read only")
         }
@@ -430,7 +587,7 @@ class CurrencySelectionLayoutTest {
         compose.setContent {
             val model = androidx.compose.runtime.remember {
                 val saved = androidx.lifecycle.SavedStateHandle(mapOf("editor" to arrayListOf("EUR", "ARS", "Second", "5000")))
-                ConversionViewModel(saved, RateRepository(source, clock, store), Locale.US)
+                ConversionViewModel(saved, RateRepository(source, clock, store), Locale.US).apply { onStart() }
             }
             val config = android.content.res.Configuration(androidx.compose.ui.platform.LocalConfiguration.current)
             config.setLocale(locale.value)
@@ -455,7 +612,7 @@ class CurrencySelectionLayoutTest {
             }
         }
         assertEquals(0, source.catalogCalls)
-        assertEquals(0, source.requests.size)
+        assertEquals(0, source.quoteCalls)
     }
     @OptIn(ExperimentalTestApi::class)
     @Test
@@ -470,7 +627,7 @@ class CurrencySelectionLayoutTest {
         compose.setContent {
             val model = androidx.compose.runtime.remember {
                 ConversionViewModel(androidx.lifecycle.SavedStateHandle(),
-                    com.example.ratewise.rates.RateRepository(source), locale)
+                    com.example.ratewise.rates.RateRepository(source), locale).apply { onStart() }
             }
             RatewiseTheme { CurrencySelectionScreen(model = model) }
         }
@@ -503,7 +660,7 @@ class CurrencySelectionLayoutTest {
         compose.setContent {
             model = androidx.compose.runtime.remember {
                 ConversionViewModel(androidx.lifecycle.SavedStateHandle(),
-                    com.example.ratewise.rates.RateRepository(source, clock), Locale.US)
+                    com.example.ratewise.rates.RateRepository(source, clock), Locale.US).apply { onStart() }
             }
             RatewiseTheme { CurrencySelectionScreen(model = model) }
         }
@@ -545,6 +702,7 @@ class CurrencySelectionLayoutTest {
                 val source = sampleSource().apply { values = mapOf("ARS" to 1000.toBigDecimal()) }
                 ConversionViewModel(androidx.lifecycle.SavedStateHandle(),
                     com.example.ratewise.rates.RateRepository(source), Locale.US).apply {
+                    onStart()
                     select(Position.First, "USD")
                     select(Position.Second, "ARS")
                 }
@@ -585,6 +743,7 @@ class CurrencySelectionLayoutTest {
                 val source = sampleSource().apply { values = mapOf("EUR" to "0.8".toBigDecimal()) }
                 ConversionViewModel(androidx.lifecycle.SavedStateHandle(),
                     com.example.ratewise.rates.RateRepository(source), locale.value).apply {
+                    onStart()
                     select(Position.First, "USD")
                     select(Position.Second, "EUR")
                 }
